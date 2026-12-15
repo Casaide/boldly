@@ -1,0 +1,65 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Boldly on a desktop</title>
+<link rel="stylesheet" href="plain.css">
+<style>
+  body { display: grid; grid-template-columns: 300px 1fr 1fr; height: 100vh; overflow: hidden }
+  section { padding: 16px 20px; overflow: auto; border-right: 1px solid var(--line) } section:last-child { border: 0; background: var(--paper) }
+  h2 { font-size: 13px; color: var(--soft); margin: 0 0 12px; font-weight: 600 }
+  input { font: inherit; width: 100%; padding: 6px 10px; border: 1px solid var(--line); border-radius: var(--r); margin-bottom: 8px }
+  ol { list-style: none; margin: 0; padding: 0 } li { display: flex; gap: 8px; align-items: baseline; padding: 4px 8px; border-radius: 6px; cursor: pointer }
+  li.on { background: #ddf4ff } li code { flex: 1 } li .soft { font-size: 13px }
+  .title { font-size: 20px; font-weight: 600; margin: 0 0 4px } .line { background: var(--bg); border: 1px solid var(--line); border-radius: var(--r); padding: 10px 12px; margin: 12px 0; white-space: pre-wrap }
+  .made a { margin-right: 6px; color: var(--go); cursor: pointer } table { border-collapse: collapse; width: 100% } td { padding: 4px 8px; border-bottom: 1px solid var(--line); vertical-align: top; font-size: 14px }
+  .held { border-left: 3px solid var(--crit); padding: 6px 10px; margin: 12px 0; background: #ffebe9 } kbd { font: 12px ui-monospace, monospace; border: 1px solid var(--line); border-radius: 4px; padding: 0 4px }
+  form { margin-top: 24px; border-top: 1px solid var(--line); padding-top: 16px }
+</style>
+<section><h2>Every action <span class="soft">· <kbd>/</kbd> find · <kbd>↑</kbd><kbd>↓</kbd> · <kbd>r</kbd> run</span></h2><input id="find" placeholder="Find an action"><ol id="list"></ol></section>
+<section><h2>What it's made of</h2><div id="opened"></div>
+  <form id="save"><h2>Keep a row as a new action</h2><input name="title" placeholder="Title"><input name="line" class="line" placeholder="all = plant.list › list.where …"><button class="go">Save</button> <span id="saved" class="soft"></span></form></section>
+<section><h2>What it would do</h2><div id="trial"></div></section>
+<script type="module">
+import { actions, open, tryIt, run, save, views, said, esc } from './boldly.js'
+
+// A desktop has room for everything at once: the whole vocabulary, what the picked action
+// is made of (each part opens in turn), and what it would do, side by side, from the keyboard.
+let all = [], shown = [], at = 0
+const $ = id => document.getElementById(id)
+
+async function load() { all = await actions(); filter() }
+function filter() {
+  const q = $('find').value.toLowerCase()
+  shown = all.filter(a => (a.name + a.title).toLowerCase().includes(q))
+  at = Math.min(at, shown.length - 1)
+  $('list').innerHTML = shown.map((a, i) => `<li data-i="${i}" class="${i === at ? 'on' : ''}"><code>${esc(a.name)}</code><span class="soft">${esc(a.title)}</span>${a.tier === 'act' ? '<span class="tag act">acts</span>' : ''}</li>`).join('')
+}
+async function pick(i) {
+  at = Math.max(0, Math.min(i, shown.length - 1)); filter()
+  const a = shown[at]; if (!a) return
+  const [o, t] = await Promise.all([open(a.name), tryIt(a.name)])
+  $('opened').innerHTML = `<p class="title">${esc(o.title)} <span class="tag ${o.tier === 'act' ? 'act' : ''}">${o.kind}, ${o.tier}s</span></p>
+    ${o.source ? `<p class="soft">from the ${esc(o.source)} plugin</p>` : ''}
+    ${o.says ? `<div class="line">${esc(o.says)}</div>` : ''}
+    ${o.runs ? `<p class="made">Made of ${o.runs.map(r => `<a data-open="${r}">${r}</a>`).join('')}</p>` : ''}`
+  const rows = views(t).flatMap(v => v.list ? v.list.items.map(it => `<tr><td><span class="dot ${it.state || ''}"></span> ${esc(it.label)}</td><td class="soft">${esc(it.sub)}</td><td>${esc(it.value)}</td></tr>`) : v.card ? [`<tr><td>${esc(v.card.title)}</td><td>${esc(v.card.value)}</td></tr>`] : [])
+  $('trial').innerHTML = (rows.length ? `<table>${rows.join('')}</table>` : '') +
+    ((t.held || []).map(h => `<div class="held">Would ${esc(said(h))}</div>`).join('') || (t.error ? `<div class="held">${esc(t.error)}</div>` : '<p class="soft">Only reads: nothing held back.</p>')) +
+    ((t.held || []).length ? `<button class="go" id="run">Run it <kbd>r</kbd></button>` : '')
+  if ($('run')) $('run').onclick = doRun
+}
+async function doRun() { const a = shown[at]; if (a && confirm(`Run ${a.title}?`)) { await run(a.name); pick(at) } }
+
+$('find').oninput = () => { at = 0; filter() }
+$('list').onclick = e => { const li = e.target.closest('li'); if (li) pick(+li.dataset.i) }
+$('opened').onclick = e => { const n = e.target.dataset.open; if (n) { $('find').value = ''; filter(); pick(shown.findIndex(a => a.name === n)) } }
+$('save').onsubmit = async e => { e.preventDefault(); const f = new FormData(e.target)
+  try { const o = await save(f.get('title'), f.get('line')); $('saved').textContent = 'Saved as ' + o.name; await load(); pick(shown.findIndex(a => a.name === o.name)) } catch (err) { $('saved').textContent = err.message } }
+document.onkeydown = e => {
+  if (e.target.tagName === 'INPUT' && e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return
+  if (e.key === '/') { e.preventDefault(); $('find').focus() }
+  if (e.key === 'ArrowDown') { e.preventDefault(); pick(at + 1) }
+  if (e.key === 'ArrowUp') { e.preventDefault(); pick(at - 1) }
+  if (e.key === 'r') doRun()
+}
+load().then(() => pick(all.findIndex(a => a.name === 'water-dry')))
+</script>

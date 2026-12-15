@@ -89,6 +89,29 @@ all, err := e.List()
 trial, err := e.Try(caller.With(ctx, caller.Caller{ID: "ana"}), "water-dry", nil)
 ```
 
+### Same actions, different screens
+
+[`examples/interfaces/web`](examples/interfaces/web) is three pages on the same four calls, each about 60 lines of HTML on a 24-line `boldly.js`, because a phone, a desk and a screen across the room want different things from the same actions. Run `boldly -plugins examples/plugins -routines examples/routines -files examples/interfaces/web serve` and open http://localhost:8787/phone.html (or desktop, display).
+
+| | Phone | Desktop | Smart display |
+| :-- | :-- | :-- | :-- |
+| Has | a thumb, a small screen, a few seconds | a keyboard, a big screen, time | no keyboard, read from across the room, tapped now and then |
+| Shows | what's happening right now, and the few things you'd do about it | every action, searchable, with what it's made of | the state of things in big numbers, and one suggestion |
+| Doing something | a sheet with what it would do, then Do it | open, try, read the table, Run it; save a new line as an action | tap once to arm it, again to do it |
+
+<p align="center">
+  <img src="docs/interfaces-phone.png" alt="Phone: Right now lists Basil 22% wet with an amber dot, Fern and Fiddle-leaf fig green, each with a Water button" width="200">
+  <img src="docs/interfaces-phone-sheet.png" alt="Phone sheet: Water the dry ones, its one-line form, It would: Water Basil, Cancel and Do it" width="200">
+</p>
+<p align="center">
+  <img src="docs/interfaces-desktop.png" alt="Desktop: all actions on the left with a search box, the opened routine in the middle with what it's made of, and the trial on the right: what it read and Would Water Basil" width="820">
+</p>
+<p align="center">
+  <img src="docs/interfaces-display.png" alt="Smart display: a big clock, three tiles 22% wet Basil in amber, 64% Fern and 41% Fiddle-leaf fig, and at the bottom Water the dry ones: Water Basil" width="820">
+</p>
+
+None of them knows about plants. A trial says what each thing is (its label, its state, the actions you can take on it) and which held-back act touches what, so "Water Basil" comes from the plugin's own words and any plugin you add shows up the same way.
+
 ## Plugins
 
 Plugins are [Subroutine plugins](https://github.com/casaide/subroutine#a-plugin-is-a-few-lines-of-anything): an executable that prints its manifest when asked and otherwise answers one JSON call, or a Go func doing the same in-process. This is the top of [`examples/plugins/plants`](examples/plugins/plants):

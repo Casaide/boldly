@@ -7,7 +7,7 @@
 //	boldly try NAME ['{"arg": 1}']      run the reads, hold the acts back, say what they'd do
 //	boldly run NAME ['{"arg": 1}']      do it
 //	boldly save TITLE LINE              keep a row of actions as a new one
-//	boldly serve                        the same over HTTP, at -listen
+//	boldly serve                        the same over HTTP, at -listen (and -files at /)
 //
 // Plugins are executables in -plugins, the folder sub reads too; routines are .cue files in
 // -routines, laid over the ones the plugins bring.
@@ -54,6 +54,7 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 	listen := fs.String("listen", cmp.Or(os.Getenv("BOLDLY_LISTEN"), "127.0.0.1:8787"), "address serve answers on (or BOLDLY_LISTEN)")
 	withDemo := fs.Bool("demo", false, "add the demo plugins: a made-up film library, notes, a machine and a radio")
 	asJSON := fs.Bool("json", false, "answer in JSON, as serve does")
+	files := fs.String("files", "", "serve also serves this folder at /: an interface of your own, such as examples/interfaces/web")
 	if err := fs.Parse(args); err != nil {
 		return err
 	}
@@ -96,7 +97,15 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 	case cmd == "save" && len(rest) == 3:
 		v, err = e.Save(rest[1], rest[2])
 	case cmd == "serve":
-		srv := &http.Server{Addr: *listen, Handler: handler(e)}
+		h := handler(e)
+		if *files != "" {
+			mux := http.NewServeMux()
+			mux.Handle("/actions", h)
+			mux.Handle("/actions/", h)
+			mux.Handle("/", http.FileServer(http.Dir(*files)))
+			h = mux
+		}
+		srv := &http.Server{Addr: *listen, Handler: h}
 		go func() { <-ctx.Done(); srv.Close() }()
 		log.Printf("boldly answering at http://%s/actions", *listen)
 		if err := srv.ListenAndServe(); !errors.Is(err, http.ErrServerClosed) {

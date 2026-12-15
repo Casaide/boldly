@@ -1,0 +1,64 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Boldly on a phone</title>
+<link rel="stylesheet" href="plain.css">
+<style>
+  body { max-width: 480px; margin: 0 auto; padding: 16px 16px 120px }
+  h1 { font-size: 22px; margin: 8px 0 16px } h2 { font-size: 14px; text-transform: none; color: var(--soft); margin: 24px 0 8px; font-weight: 600 }
+  .row { display: flex; align-items: center; gap: 12px; background: var(--paper); border: 1px solid var(--line); border-radius: var(--r); padding: 12px; margin-bottom: 8px; min-height: 56px }
+  .row .what { flex: 1 } .row .what small { display: block; color: var(--soft) } .row .value { font-weight: 600 }
+  .do { width: 100%; text-align: left; min-height: 56px; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center }
+  .sheet { position: fixed; left: 0; right: 0; bottom: 0; background: var(--paper); border-top: 1px solid var(--line); border-radius: 16px 16px 0 0; padding: 20px 16px 28px; box-shadow: 0 -8px 24px #0002; max-width: 480px; margin: 0 auto }
+  .sheet[hidden] { display: none } .sheet h3 { margin: 0 0 4px } .sheet .line { color: var(--soft); margin: 8px 0 16px; word-break: break-word }
+  .sheet ul { padding-left: 20px } .sheet .buttons { display: flex; gap: 8px; margin-top: 16px } .sheet .buttons button { flex: 1; min-height: 48px }
+</style>
+<h1>Home</h1>
+<h2>Right now</h2>
+<div id="now"></div>
+<h2>Things to do</h2>
+<div id="do"></div>
+<div class="sheet" id="sheet" hidden></div>
+<script type="module">
+import { actions, open, tryIt, run, items, said, esc } from './boldly.js'
+
+const sheet = document.getElementById('sheet')
+
+// A phone has room for a list and a thumb: what reads is shown, what acts is a button,
+// and nothing acts until the sheet has said what it would do.
+async function draw() {
+  const all = await actions()
+  const routines = all.filter(a => a.kind === 'routine')
+  let now = ''
+  for (const r of routines.filter(r => r.tier === 'read')) {
+    for (const it of items(await tryIt(r.name))) {
+      now += `<div class="row"><span class="dot ${it.state || ''}"></span><span class="what">${esc(it.label)}<small>${esc(it.sub)}</small></span><span class="value">${esc(it.value)}</span>
+        ${(it.actions || []).map(b => `<button class="act" data-verb="${b.verb}" data-params='${esc(b.params)}' data-what="${esc(b.label + ' ' + it.label)}">${esc(b.label)}</button>`).join('')}</div>`
+    }
+  }
+  document.getElementById('now').innerHTML = now
+  document.getElementById('do').innerHTML = routines.filter(r => r.tier === 'act')
+    .map(r => `<button class="do" data-name="${r.name}">${esc(r.title)} <span class="tag act">acts</span></button>`).join('')
+}
+
+async function ask(name, args, title) {
+  const [o, t] = await Promise.all([open(name), tryIt(name, args)])
+  const held = t.held || []
+  sheet.innerHTML = `<h3>${esc(title || o.title)}</h3>
+    ${o.says ? `<div class="line">${esc(o.says)}</div>` : ''}
+    ${held.length ? `It would:<ul>${held.map(h => `<li>${esc(said(h))}</li>`).join('')}</ul>` : '<p>Nothing needs doing.</p>'}
+    <div class="buttons"><button id="no">Cancel</button>${held.length ? '<button class="go" id="yes">Do it</button>' : ''}</div>`
+  sheet.hidden = false
+  sheet.querySelector('#no').onclick = () => sheet.hidden = true
+  const yes = sheet.querySelector('#yes')
+  if (yes) yes.onclick = async () => { await run(name, args); sheet.hidden = true; draw() }
+}
+
+document.addEventListener('click', e => {
+  const b = e.target.closest('button[data-name], button[data-verb]')
+  if (!b) return
+  if (b.dataset.name) ask(b.dataset.name, null)
+  else ask(b.dataset.verb, JSON.parse(b.dataset.params), b.dataset.what + '?')
+})
+draw()
+</script>

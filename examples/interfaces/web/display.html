@@ -1,0 +1,47 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Boldly on a smart display</title>
+<link rel="stylesheet" href="plain.css">
+<style>
+  body { height: 100vh; display: grid; grid-template-rows: auto 1fr auto; padding: 28px 32px; gap: 20px; background: #fff; overflow: hidden }
+  header { display: flex; justify-content: space-between; align-items: baseline } header b { font-size: 44px; font-weight: 700 } header span { font-size: 22px; color: var(--soft) }
+  #tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; align-content: start }
+  .tile { border-radius: 16px; background: var(--bg); padding: 20px; border-top: 8px solid var(--line) }
+  .tile.ok { border-color: var(--ok) } .tile.warn { border-color: var(--warn); background: #fff8c5 } .tile.crit { border-color: var(--crit); background: #ffebe9 }
+  .tile .v { font-size: 48px; font-weight: 700; line-height: 1.1 } .tile .l { font-size: 24px; margin-top: 8px } .tile .s { font-size: 18px; color: var(--soft) }
+  footer { display: flex; gap: 16px } footer button { flex: 1; font-size: 26px; padding: 20px; border-radius: 16px; text-align: left }
+  footer button.sure { background: var(--crit); border-color: var(--crit); color: #fff }
+</style>
+<header><b id="clock"></b><span>across the room</span></header>
+<div id="tiles"></div>
+<footer id="suggest"></footer>
+<script type="module">
+import { actions, tryIt, run, items, said, esc } from './boldly.js'
+
+// A smart display is read from across the room and touched now and then: big values,
+// state as colour, and an act only as a suggestion that a first tap arms and a second does.
+async function draw() {
+  $clock()
+  const routines = (await actions()).filter(a => a.kind === 'routine')
+  let tiles = ''
+  for (const r of routines.filter(r => r.tier === 'read'))
+    for (const it of items(await tryIt(r.name)))
+      tiles += `<div class="tile ${it.state || ''}"><div class="v">${esc(it.value)}</div><div class="l">${esc(it.label)}</div><div class="s">${esc(it.sub)}</div></div>`
+  document.getElementById('tiles').innerHTML = tiles
+  let suggest = ''
+  for (const r of routines.filter(r => r.tier === 'act')) {
+    const held = (await tryIt(r.name)).held || []
+    if (held.length) suggest += `<button data-name="${r.name}">${esc(r.title)}: ${esc(held.map(said).join(', '))}</button>`
+  }
+  document.getElementById('suggest').innerHTML = suggest
+}
+function $clock() { document.getElementById('clock').textContent = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) }
+
+document.getElementById('suggest').onclick = async e => {
+  const b = e.target.closest('button'); if (!b) return
+  if (!b.classList.contains('sure')) { b.classList.add('sure'); b.dataset.was = b.textContent; b.textContent = 'Tap again to do it'; setTimeout(() => { b.classList.remove('sure'); b.textContent = b.dataset.was }, 5000); return }
+  await run(b.dataset.name); draw()
+}
+draw(); setInterval(draw, 30000)
+</script>
