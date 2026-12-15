@@ -7,7 +7,7 @@
   <img alt="status: experimental" src="https://img.shields.io/badge/status-experimental-555">
 </p>
 
-Boldly is a backend for interfaces where every action is out in the open: it opens into the smaller actions it's made of, you can try it before it changes anything, and any row of actions can be saved as a new one.
+Boldly is a backend for interfaces that meet people where they are, on whatever device they have to hand, and that keep growing as they're used. Every action is out in the open: it opens into the smaller actions it's made of, you can try it before it changes anything, and any row of actions can be saved as a new one.
 
 [Subroutine](https://github.com/casaide/subroutine) plugins expose what your hardware and software can do (a media server, a machine, a website) as small typed actions. Boldly answers with data about them and draws nothing, so a phone, a TV, a speaker or four buttons each decide how it looks.
 
