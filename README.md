@@ -1,6 +1,6 @@
-# boldly
+<h1 align="center"><img src="docs/logo.svg" alt="boldly" width="560"></h1>
 
-<p>
+<p align="center">
   <img alt="licence: Apache-2.0" src="https://img.shields.io/badge/licence-Apache--2.0-555">
   <img alt="Go 1.26" src="https://img.shields.io/badge/go-1.26-555">
   <img alt="built on Subroutine" src="https://img.shields.io/badge/built%20on-subroutine-555">
