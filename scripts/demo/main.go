@@ -39,7 +39,27 @@ var scenes = []scene{
 	{"demo-client", "an interface of your own", []string{
 		`go run ./examples/client`,
 	}},
+	{"demo-fourbutton", "four buttons and a 128×64 screen: down to the routine, OK, OK", []string{
+		`go run ./examples/interfaces/fourbutton`,
+	}},
+	{"demo-voice", "a speaker, and a yes", []string{
+		`go run ./examples/interfaces/voice -quiet`,
+	}},
+	{"demo-terminal", "a shell script, the one with a keyboard", []string{
+		`examples/interfaces/terminal/boldly.sh look plant.list`,
+		`examples/interfaces/terminal/boldly.sh save "Water again" "$(examples/interfaces/terminal/boldly.sh open water-dry)"`,
+		`examples/interfaces/terminal/boldly.sh list | grep water`,
+	}},
 }
+
+// serving are the scenes boldly serve runs through.
+var serving = map[string]bool{"demo-client": true, "demo-fourbutton": true, "demo-voice": true, "demo-terminal": true}
+
+// frames is how many of a screen's last drawings a scene shows, side by side.
+var frames = map[string]int{"demo-fourbutton": 3}
+
+// frameLines is one drawing of the four-button screen: its box and the buttons under it.
+const frameLines = 11
 
 // A plain terminal: no palette of our own.
 const (
@@ -53,7 +73,11 @@ const (
 var ansi = []string{"#484F58", "#FF7B72", "#3FB950", "#D29922", "#58A6FF", "#BC8CFF", "#39C5CF", prose}
 
 // input is what a scene's command reads, typed as if by a person.
-var input = map[string]string{"go run ./examples/client": "2\ny\n"}
+var input = map[string]string{
+	"go run ./examples/client":                  "2\ny\n",
+	"go run ./examples/interfaces/fourbutton":   "d\nd\nd\no\no\n",
+	"go run ./examples/interfaces/voice -quiet": "yes\n",
+}
 
 func main() {
 	bin, err := os.MkdirTemp("", "boldly-demo")
@@ -73,7 +97,7 @@ func main() {
 		env := append(os.Environ(), "PATH="+bin+":"+os.Getenv("PATH"), "FORCE_COLOR=1", "TMPDIR="+state,
 			"SUBROUTINE_PLUGINS=examples/plugins", "BOLDLY_ROUTINES="+routines, "BOLDLY_LISTEN=127.0.0.1:8787")
 		var srv *exec.Cmd
-		if s.name == "demo-client" {
+		if serving[s.name] {
 			srv = exec.Command(filepath.Join(bin, "boldly"), "serve")
 			srv.Env = env
 			must(srv.Start())
@@ -89,6 +113,9 @@ func main() {
 			cmd.Env = env
 			cmd.Stdin = strings.NewReader(input[c])
 			out, _ := cmd.CombinedOutput()
+			if n := frames[s.name]; n > 0 {
+				out = beside(string(out), n)
+			}
 			for _, l := range strings.Split(strings.TrimRight(string(out), "\n"), "\n") {
 				lines = append(lines, wrap(l)...)
 			}
@@ -101,6 +128,24 @@ func main() {
 		must(os.WriteFile(filepath.Join("docs", s.name+".svg"), []byte(svg), 0o644))
 		fmt.Println("docs/" + s.name + ".svg")
 	}
+}
+
+// beside lays the last n drawings of a screen next to each other, as presses move it on.
+func beside(out string, n int) []byte {
+	lines := strings.Split(strings.TrimRight(out, "\n"), "\n")
+	lines = lines[max(0, len(lines)-n*frameLines):]
+	var b strings.Builder
+	for i := range frameLines {
+		for f := 0; f*frameLines+i < len(lines); f++ {
+			if f > 0 {
+				b.WriteString("     ")
+			}
+			l := lines[f*frameLines+i]
+			b.WriteString(l + strings.Repeat(" ", max(0, 23-len([]rune(sgr.ReplaceAllString(l, ""))))))
+		}
+		b.WriteString("\n")
+	}
+	return []byte(b.String())
 }
 
 // wrap breaks a long pseudo-code line at its › joins, so a picture stays readable.
@@ -167,7 +212,7 @@ func parse(line string) []run {
 			switch {
 			case n == 0:
 				st = run{}
-			case n == 1:
+			case n == 1, n == 7: // inverse, a screen's title, shown bold
 				st.bold = true
 			case n == 2:
 				st.faint = true

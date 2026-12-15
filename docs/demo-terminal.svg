@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1031" height="299" viewBox="0 0 1031 299" role="img" aria-label="a shell script, the one with a keyboard">
+<style>text{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,'DejaVu Sans Mono',monospace;font-size:14px;white-space:pre}.l{opacity:0;animation:in .25s ease-out forwards}@keyframes in{to{opacity:1}}@media (prefers-reduced-motion:reduce){.l{animation:none;opacity:1}}</style>
+<rect width="1031" height="299" rx="10" fill="#0D1117" stroke="#30363D"/>
+<path d="M0 10 A10 10 0 0 1 10 0 H1021 A10 10 0 0 1 1031 10 V24 H0 Z" fill="#161B22"/>
+<circle cx="16" cy="12" r="5" fill="#30363D"/>
+<circle cx="32" cy="12" r="5" fill="#30363D"/>
+<circle cx="48" cy="12" r="5" fill="#30363D"/>
+<text x="515" y="16.5" fill="#8B949E" text-anchor="middle" style="font-size:12px">a shell script, the one with a keyboard</text>
+<text class="l" style="animation-delay:0.60s" x="18" y="47.0" xml:space="preserve"><tspan fill="#E6EDF3" fill-opacity="0.6">$ </tspan><tspan fill="#E6EDF3" font-weight="700">examples/interfaces/terminal/boldly.sh look plant.list</tspan></text>
+<text class="l" style="animation-delay:0.65s" x="18" y="66.0" xml:space="preserve"><tspan fill="#E6EDF3">!  Basil            kitchen window  22% wet  Water</tspan></text>
+<text class="l" style="animation-delay:0.70s" x="18" y="85.0" xml:space="preserve"><tspan fill="#E6EDF3">   Fern             bathroom        64% wet  Water</tspan></text>
+<text class="l" style="animation-delay:0.75s" x="18" y="104.0" xml:space="preserve"><tspan fill="#E6EDF3">   Fiddle-leaf fig  living room     41% wet  Water</tspan></text>
+<text class="l" style="animation-delay:0.80s" x="18" y="123.0" xml:space="preserve"></text>
+<text class="l" style="animation-delay:1.40s" x="18" y="142.0" xml:space="preserve"><tspan fill="#E6EDF3" fill-opacity="0.6">$ </tspan><tspan fill="#E6EDF3" font-weight="700">examples/interfaces/terminal/boldly.sh save &#34;Water again&#34; &#34;$(examples/interfaces/terminal/boldly.sh open water-dry)&#34;</tspan></text>
+<text class="l" style="animation-delay:1.45s" x="18" y="161.0" xml:space="preserve"><tspan fill="#E6EDF3">saved water-again: all = plant.list › dry = list.where in: $all.plants field: moisture op: &#34;&lt;&#34; value: 30 ›</tspan></text>
+<text class="l" style="animation-delay:1.50s" x="18" y="180.0" xml:space="preserve"><tspan fill="#E6EDF3">    flow.each $dry.items as p { plant.water id: $p.id }</tspan></text>
+<text class="l" style="animation-delay:1.55s" x="18" y="199.0" xml:space="preserve"></text>
+<text class="l" style="animation-delay:2.15s" x="18" y="218.0" xml:space="preserve"><tspan fill="#E6EDF3" fill-opacity="0.6">$ </tspan><tspan fill="#E6EDF3" font-weight="700">examples/interfaces/terminal/boldly.sh list | grep water</tspan></text>
+<text class="l" style="animation-delay:2.20s" x="18" y="237.0" xml:space="preserve"><tspan fill="#E6EDF3">plant.water  act   Water</tspan></text>
+<text class="l" style="animation-delay:2.25s" x="18" y="256.0" xml:space="preserve"><tspan fill="#E6EDF3">water-again  act   Water again</tspan></text>
+<text class="l" style="animation-delay:2.30s" x="18" y="275.0" xml:space="preserve"><tspan fill="#E6EDF3">water-dry    act   Water the dry ones</tspan></text>
+</svg>

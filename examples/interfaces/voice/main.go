@@ -47,6 +47,7 @@ func run(c boldly.Client, look string, in io.Reader, say func(string)) error {
 	heard := bufio.NewScanner(in)
 	yes := func() bool {
 		heard.Scan()
+		fmt.Println("🎤 " + heard.Text())
 		return slices.Contains([]string{"y", "yes", "yeah", "go", "do it"}, strings.ToLower(strings.TrimSpace(heard.Text())))
 	}
 	v, err := c.Look(look, nil)

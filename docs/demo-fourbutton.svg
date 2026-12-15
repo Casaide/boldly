@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="727" height="280" viewBox="0 0 727 280" role="img" aria-label="four buttons and a 128×64 screen: down to the routine, OK, OK">
+<style>text{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,'DejaVu Sans Mono',monospace;font-size:14px;white-space:pre}.l{opacity:0;animation:in .25s ease-out forwards}@keyframes in{to{opacity:1}}@media (prefers-reduced-motion:reduce){.l{animation:none;opacity:1}}</style>
+<rect width="727" height="280" rx="10" fill="#0D1117" stroke="#30363D"/>
+<path d="M0 10 A10 10 0 0 1 10 0 H717 A10 10 0 0 1 727 10 V24 H0 Z" fill="#161B22"/>
+<circle cx="16" cy="12" r="5" fill="#30363D"/>
+<circle cx="32" cy="12" r="5" fill="#30363D"/>
+<circle cx="48" cy="12" r="5" fill="#30363D"/>
+<text x="364" y="16.5" fill="#8B949E" text-anchor="middle" style="font-size:12px">four buttons and a 128×64 screen: down to the routine, OK, OK</text>
+<text class="l" style="animation-delay:0.60s" x="18" y="47.0" xml:space="preserve"><tspan fill="#E6EDF3" fill-opacity="0.6">$ </tspan><tspan fill="#E6EDF3" font-weight="700">go run ./examples/interfaces/fourbutton</tspan></text>
+<text class="l" style="animation-delay:0.65s" x="18" y="66.0" xml:space="preserve"><tspan fill="#E6EDF3">┌─────────────────────┐     ┌─────────────────────┐     ┌─────────────────────┐</tspan></text>
+<text class="l" style="animation-delay:0.70s" x="18" y="85.0" xml:space="preserve"><tspan fill="#E6EDF3">│</tspan><tspan fill="#E6EDF3" font-weight="700">PLANTS               </tspan><tspan fill="#E6EDF3">│     │</tspan><tspan fill="#E6EDF3" font-weight="700">WATER THE DRY ONES   </tspan><tspan fill="#E6EDF3">│     │</tspan><tspan fill="#E6EDF3" font-weight="700">WOULD                </tspan><tspan fill="#E6EDF3">│</tspan></text>
+<text class="l" style="animation-delay:0.75s" x="18" y="104.0" xml:space="preserve"><tspan fill="#E6EDF3">│ !Basil       22% wet│     │ made of:            │     │ Water basil         │</tspan></text>
+<text class="l" style="animation-delay:0.80s" x="18" y="123.0" xml:space="preserve"><tspan fill="#E6EDF3">│  Fern        64% wet│     │   plant.list        │     │&gt;OK: do it           │</tspan></text>
+<text class="l" style="animation-delay:0.85s" x="18" y="142.0" xml:space="preserve"><tspan fill="#E6EDF3">│  Fiddle-lea… 41% wet│     │   list.where        │     │ BACK: leave it      │</tspan></text>
+<text class="l" style="animation-delay:0.90s" x="18" y="161.0" xml:space="preserve"><tspan fill="#E6EDF3">│&gt;» Water the dry ones│     │   plant.water       │     │                     │</tspan></text>
+<text class="l" style="animation-delay:0.95s" x="18" y="180.0" xml:space="preserve"><tspan fill="#E6EDF3">│                     │     │&gt;› Try it            │     │                     │</tspan></text>
+<text class="l" style="animation-delay:1.00s" x="18" y="199.0" xml:space="preserve"><tspan fill="#E6EDF3">│                     │     │                     │     │                     │</tspan></text>
+<text class="l" style="animation-delay:1.05s" x="18" y="218.0" xml:space="preserve"><tspan fill="#E6EDF3">│                     │     │                     │     │                     │</tspan></text>
+<text class="l" style="animation-delay:1.10s" x="18" y="237.0" xml:space="preserve"><tspan fill="#E6EDF3">└─────────────────────┘     └─────────────────────┘     └─────────────────────┘</tspan></text>
+<text class="l" style="animation-delay:1.15s" x="18" y="256.0" xml:space="preserve"><tspan fill="#E6EDF3">  u ▲   d ▼   o OK   b ◄       u ▲   d ▼   o OK   b ◄       u ▲   d ▼   o OK   b ◄</tspan></text>
+</svg>
