@@ -9,8 +9,8 @@
 <path d="M226 105.0 H250" stroke="#777" stroke-width="1.5"/><path d="M250 100.0 L258 105.0 L250 110.0 Z" fill="#777"/>
 <rect x="256" y="40" width="210" height="130" rx="4" fill="#fafafa" stroke="#999" stroke-width="1.5"/>
 <text x="270" y="68" font-family="ui-sans-serif,system-ui,-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif" font-size="17" font-weight="600" fill="#111">Subroutine</text>
-<text x="270" y="96" font-family="ui-sans-serif,system-ui,-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif" font-size="13.5" fill="#333">actions as small programs:</text>
-<text x="270" y="118" font-family="ui-sans-serif,system-ui,-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif" font-size="13.5" fill="#333">typed, checked, rehearsed</text>
+<text x="270" y="96" font-family="ui-sans-serif,system-ui,-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif" font-size="13.5" fill="#333">actions from every plugin:</text>
+<text x="270" y="118" font-family="ui-sans-serif,system-ui,-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif" font-size="13.5" fill="#333">joined, checked, rehearsed</text>
 <text x="270" y="140" font-family="ui-sans-serif,system-ui,-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif" font-size="13.5" fill="#333">a row saved is a new verb</text>
 <path d="M472 105.0 H496" stroke="#777" stroke-width="1.5"/><path d="M496 100.0 L504 105.0 L496 110.0 Z" fill="#777"/>
 <rect x="502" y="40" width="210" height="130" rx="4" fill="#fafafa" stroke="#999" stroke-width="1.5"/>
