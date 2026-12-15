@@ -6,6 +6,7 @@ package act
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"maps"
@@ -13,12 +14,14 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+	"time"
 
 	"github.com/casaide/subroutine/compose"
 	"github.com/casaide/subroutine/routine"
 	"github.com/casaide/subroutine/syntax"
 
 	"github.com/casaide/boldly/adapter"
+	"github.com/casaide/boldly/view"
 )
 
 // Engine answers for every action its host's adapters and routine folders offer.
@@ -313,4 +316,44 @@ func (h *holder) Call(ctx context.Context, verb string, params map[string]any) (
 		return map[string]any{"would": true, "verb": verb, "params": params}, nil
 	}
 	return h.host.Call(ctx, verb, params)
+}
+
+// Look runs a plugin's read and draws what it gave as a view: each item as a row with a
+// label, a sub, a value and a state, as the manifest describes its entity, and on each row
+// the acts offered on it, ready to run. An interface can show that without knowing what the
+// thing is. An action that changes something isn't looked at: try it, then run it.
+func (e *Engine) Look(ctx context.Context, name string, args map[string]any) (view.View, error) {
+	cat := e.Host.Catalog()
+	vb, ok := cat.Verb(name)
+	if !ok {
+		if _, err := e.Open(name); err != nil {
+			return view.View{}, err
+		}
+		return view.View{}, fmt.Errorf("%s is a routine: look draws a plugin's reads", name)
+	}
+	if vb.Tier == "act" {
+		return view.View{}, fmt.Errorf("%s changes something: try it, then run it", name)
+	}
+	res, err := e.Host.Call(ctx, name, args)
+	if err != nil {
+		return view.View{}, err
+	}
+	now := time.Now()
+	ent, _ := cat.Entity(vb.Result)
+	v, objs := view.Result(res, vb, ent, now)
+	v.Heading = vb.Title
+	if v.List == nil {
+		return v, nil
+	}
+	for i, o := range objs {
+		for _, iv := range cat.ItemVerbs(vb.Result) {
+			on, _ := cat.Verb(iv.ID)
+			if !on.Row || on.When != "" && view.Field(on.When, o, now) == "" {
+				continue
+			}
+			params, _ := json.Marshal(map[string]string{iv.Param: v.List.Items[i].ID})
+			v.List.Items[i].Actions = append(v.List.Items[i].Actions, view.Button{Label: on.Title, Verb: iv.ID, Params: string(params), Confirm: on.Confirm, Danger: on.Danger})
+		}
+	}
+	return v, nil
 }

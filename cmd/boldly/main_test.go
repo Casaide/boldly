@@ -67,6 +67,11 @@ func TestServe(t *testing.T) {
 	if !strings.Contains(string(b), `"held"`) {
 		t.Errorf("try held nothing: %s", b)
 	}
+	res, _ = srv.Client().Post(srv.URL+"/actions/radio.scan/look", "application/json", nil)
+	b, _ = io.ReadAll(res.Body)
+	if res.StatusCode != 200 || !strings.Contains(string(b), `"kind":"list"`) {
+		t.Errorf("look: %s %s", res.Status, b)
+	}
 }
 
 // On a terminal the same answers come in words: what a try would do, held back.
