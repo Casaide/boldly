@@ -19,7 +19,7 @@ case "${1:-}" in
 list) curl -fsS "$url/actions" | jq -r '.[] | [.name, .tier, .title] | @tsv' | column -t -s "$tab" ;;
 look) post "/actions/$2/look" "${3:-}" | jq -r '.list.items[] | [(if .state == "warn" or .state == "crit" then "!" else " " end), .label, .sub // "", .value // "", ([.actions[]?.label] | join(" "))] | @tsv' | column -t -s "$tab" ;;
 open) curl -fsS "$url/actions/$2" | jq -r '.says // "\(.name): a plugin verb"' ;;
-try) post "/actions/$2/try" "${3:-}" | jq -r 'if (.held // []) == [] then "nothing to hold back: it only reads" else .held[] | "would  \(.verb) \(.params | to_entries | map("\(.key): \(.value)") | join(" "))" end' ;;
+try) post "/actions/$2/try" "${3:-}" | jq -r 'if (.held // []) == [] then "nothing it would do right now" else .held[] | "would  \(.title) \(.on // "")" end' ;;
 run) post "/actions/$2/run" "${3:-}" >/dev/null && echo done ;;
 save) post /actions "$(jq -n --arg t "$2" --arg l "$3" '{title: $t, line: $l}')" | jq -r '"saved \(.name): \(.says)"' ;;
 *) sed -n 's/^#\t//p' "$0" >&2; exit 2 ;;

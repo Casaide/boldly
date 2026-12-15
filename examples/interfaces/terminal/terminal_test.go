@@ -29,7 +29,7 @@ func TestScript(t *testing.T) {
 	}
 	for args, want := range map[string]string{
 		"look plant.list": "!  Basil",
-		"try water-dry":   "would  plant.water id: basil",
+		"try water-dry":   "would  Water Basil",
 		"open water-dry":  "all = plant.list › dry = list.where",
 	} {
 		if s := sh(strings.Fields(args)...); !strings.Contains(s, want) {
@@ -46,7 +46,7 @@ func TestScript(t *testing.T) {
 	if s := sh("run", "water-again"); !strings.Contains(s, "done") {
 		t.Fatal(s)
 	}
-	if s := sh("try", "water-dry"); !strings.Contains(s, "nothing to hold back") {
+	if s := sh("try", "water-dry"); !strings.Contains(s, "nothing it would do") {
 		t.Fatalf("the saved action didn't water: %s", s)
 	}
 }
