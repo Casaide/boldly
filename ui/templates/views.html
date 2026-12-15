@@ -1,0 +1,113 @@
+{{/* The view shapes. Each is called with (dict "V" view "Back" location-url "Here" button-url). */}}
+{{define "view"}}{{$b := .Back}}{{$h := .Here}}{{with .V}}
+{{if eq .Kind "list"}}{{template "list" (dict "L" .List "Back" $b "Here" $h)}}
+{{else if eq .Kind "card"}}{{template "card" .Card}}
+{{else if eq .Kind "document"}}{{template "document" .Card}}
+{{else if eq .Kind "chart"}}{{template "chart" .Chart}}
+{{else if eq .Kind "video"}}{{template "video" .Video}}
+{{else if eq .Kind "tasks"}}{{template "tasks" (dict "T" .Tasks "Back" $b)}}
+{{end}}{{end}}{{end}}
+
+{{define "list"}}<ul class="list list-none m-0 p-0 flex flex-col gap-[2px]">{{template "rows" .}}</ul>{{end}}
+
+{{/* A list's rows, and where it goes on: the next page loads as this row comes into view. */}}
+{{define "rows"}}{{$b := .Back}}{{$h := .Here}}{{range .L.Items}}
+{{if or .Check .Edit}}{{template "row" (dict "I" . "Back" $b)}}{{else}}<li class="item {{.State}}{{if .Dim}} dim{{end}}">{{if .Fixed}}<span class="open">{{else}}<a class="open" {{template "go" (withItem $h .ID)}}>{{end}}{{with .Image}}<img class="thumb w-9 h-13 object-cover row-span-2" src="{{.}}" alt="" loading="lazy">{{end}}<span class="label">{{inline .Label}}</span>{{with .Sub}} <span class="sub">{{.}}</span>{{end}}{{with .Value}} <span class="value">{{.}}</span>{{end}}{{if .Fixed}}</span>{{else}}</a>{{end}}{{if .Actions}}<span class="item-actions">{{range .Actions}}{{template "button" (dict "B" . "Back" $b)}}{{end}}</span>{{end}}</li>{{end}}{{end}}
+{{with .L.More}}<li class="more" hx-get="{{.}}" hx-trigger="intersect once" hx-swap="outerHTML" hx-push-url="false">More…</li>{{end}}{{end}}
+
+{{/* A row changed in place: its box ticks it, its label is the field to type a new one
+into (a <label> for it: a tap focuses the field, which shows while it has the focus; Enter
+or leaving it changed saves, once), and what else can be done waits behind ⋯. No script. */}}
+{{define "row"}}{{$b := .Back}}{{with .I}}<li class="item row group/row relative flex flex-nowrap items-center p-0 gap-0 min-h-12 opacity-100 scroll-mb-32{{if .Dim}} dim{{end}}">
+{{with .Check}}<form class="act tick flex-none flex" hx-post="/act/{{.Verb}}" hx-target="#bay" hx-push-url="false"><input type="hidden" name="params" value="{{.Params}}"><input type="hidden" name="label" value="{{or .Done .Label}}"><input type="hidden" name="back" value="{{$b}}"><button type="submit" class="box relative size-12 min-h-12! border-0 bg-transparent p-0 before:content-[''] before:absolute before:inset-[.8rem] before:border-2 before:border-current before:rounded-[.25rem]{{if .On}} ticked before:bg-current after:content-[''] after:absolute after:left-[1.3rem] after:top-[1.05rem] after:w-[.35rem] after:h-[.7rem] after:border-solid after:border-[color:var(--tick-mark,currentColor)] after:border-t-0 after:border-l-0 after:border-r-3 after:border-b-3 after:rotate-45{{end}}" role="checkbox" aria-checked="{{if .On}}true{{else}}false{{end}}" aria-label="{{.Label}}: {{$.I.Label}}"></button></form>{{else}}<span class="bullet flex-none size-12 flex items-center justify-center before:content-[''] before:size-[.45rem] before:rounded-full before:bg-current before:opacity-70{{if $.I.Dim}} opacity-55{{end}}" aria-hidden="true"></span>{{end}}
+{{with .Edit}}{{$id := printf "edit-%s" (urlquery $.I.ID)}}<label class="label edit-label block flex-auto min-w-0 min-h-12 ml-1 py-[.6rem] px-[.4rem] rounded-(--radius) text-left whitespace-normal wrap-anywhere cursor-text hover:underline hover:decoration-dotted hover:underline-offset-[.25em] focus-visible:underline focus-visible:decoration-dotted group-has-[.inline-edit_input:focus]/row:hidden{{if $.I.Dim}} line-through opacity-60{{end}}" for="{{$id}}">{{inline $.I.Label}}</label><form class="act inline-edit sr-only group-has-[.inline-edit_input:focus]/row:not-sr-only group-has-[.inline-edit_input:focus]/row:flex group-has-[.inline-edit_input:focus]/row:flex-auto group-has-[.inline-edit_input:focus]/row:min-w-0 m-0" hx-post="/act/{{.Verb}}" hx-target="#bay" hx-push-url="false" hx-trigger="submit, change" hx-sync="this:drop"><input type="hidden" name="params" value="{{.Params}}"><input type="hidden" name="label" value="Changed · {{$.I.Label}}"><input type="hidden" name="back" value="{{$b}}">{{range $i, $a := .Ask}}<input type="text" class="label flex-auto min-w-0 min-h-12 m-0 py-0 px-[.4rem] border-0 rounded-(--radius) bg-transparent text-inherit [font:inherit] text-ellipsis cursor-text focus:outline-2 focus:outline-current focus:-outline-offset-2{{if $.I.Dim}} line-through opacity-60{{end}}"{{if eq $i 0}} id="{{$id}}"{{end}} name="ask.{{$a.Param}}" value="{{$a.Default}}" enterkeyhint="done" autocomplete="off">{{end}}</form>{{else}}<span class="label flex-auto min-w-0">{{.Label}}</span>{{end}}
+{{if .Actions}}<details class="row-menu flex-none relative"><summary class="list-none [&::-webkit-details-marker]:hidden size-12 flex items-center justify-center text-2xl leading-none cursor-pointer" aria-label="More for {{.Label}}">⋯</summary><div class="menu absolute right-0 top-[calc(100%-.25rem)] z-20 grid grid-cols-2 gap-1 min-w-48 max-w-64 p-2 rounded-(--radius) bg-(--menu-bg,var(--panel)) shadow-[0_.5rem_1.5rem_rgb(0_0_0/.5)] [&_.act]:w-full [&_.act_button]:w-full [&_.act_button]:min-h-12 [&_.act_button]:justify-center [&_.act.danger]:col-span-full [&_.act.danger]:mt-5 [&_.act.danger]:pt-3 [&_.act.danger]:border-t [&_.act.danger]:border-current"><p class="menu-for col-span-full mb-1 text-[.85em] opacity-80 truncate">{{.Label}}</p>{{range .Actions}}{{template "button" (dict "B" . "Back" $b)}}{{end}}</div></details>{{end}}
+</li>{{end}}{{end}}
+
+{{/* One item: where it can go first (offline targets dimmed), then playing it here, what can
+be done to it, its card, and what it holds. */}}
+{{define "item"}}{{$b := .Back}}{{$note := .Note}}{{with .I}}<article class="item-bay{{if .Editing}} editing{{end}}">
+<h1 class="bay-title">{{.Card.Title}}</h1>
+{{if .Picture}}{{template "viewer" (dict "I" . "Back" $b)}}{{else}}
+{{if or .Targets .PlayHere}}<nav class="playon" aria-label="{{or .TargetVerb "Play"}}">
+{{/* The play bars: the bay's own coloured edge turns a curved corner into a bar along the
+top, as the banks frame a region. Its filler says where the person left off; the presses sit at
+its end, small: Continue from there (or Play), Restart when there is somewhere to restart
+from, and where it plays, the bar's rounded end (a popover of the others, no script). A
+second bar holds the item's marks and the one before and after it; while it plays here, its
+audio and subtitle tracks are bars too. Every press is there from the first paint. */}}
+<div class="play-bank"><div class="play-row"><span class="bar-fill"><span class="bank-label">{{if .Left}}{{.Left}}{{with .Length}} of {{.}}{{end}}{{else}}{{.Length}}{{end}}{{with .Kept}} · {{.}}{{end}}</span></span>{{with .Main}}<form class="act play-main{{if $.I.Left}} continue{{end}}" hx-post="/act/{{.Verb}}" hx-target="#bay" hx-push-url="false">
+<input type="hidden" name="params" value="{{.Params}}"><input type="hidden" name="label" value="{{.Label}}"><input type="hidden" name="pick" value="{{.Verb}}"><input type="hidden" name="back" value="{{$b}}">
+<button type="submit" class="press primary">{{template "play-word" $.I}}</button></form>{{with $.I.RestartMain}}<form class="act restart" hx-post="/act/{{.Verb}}" hx-target="#bay" hx-push-url="false">
+<input type="hidden" name="params" value="{{.Params}}"><input type="hidden" name="label" value="{{.Label}}"><input type="hidden" name="back" value="{{$b}}">
+<button type="submit" class="press">Restart</button></form>{{end}}{{else}}{{with .PlayHere}}<a class="press play-main primary{{if $.I.Left}} continue{{end}}" {{template "go" .}}>{{template "play-word" $.I}}</a>{{end}}{{with .Restart}}<a class="press restart" {{template "go" .}}>Restart</a>{{end}}{{end}}{{if or .Main .PlayHere}}<button type="button" class="target-chip" popovertarget="targets"><span class="sub">on</span> <b>{{or .Where "This screen"}}</b></button>{{end}}</div>
+{{if or .Actions .Prev .Next}}<div class="bank-row">{{range .Actions}}{{template "button" (dict "B" . "Back" $b)}}{{end}}{{with .Prev}}<a class="press sibling" rel="prev" aria-label="Previous" {{template "go" .}}>‹<span class="word"> Previous</span></a>{{end}}{{with .Next}}<a class="press sibling" rel="next" aria-label="Next" {{template "go" .}}><span class="word">Next </span>›</a>{{end}}</div>{{end}}
+{{if .Playing}}{{if .Audio}}<nav class="tracks bank-row" aria-label="Audio"><span class="sub">Audio</span>{{range .Audio}}<a class="track{{if .On}} current{{end}}" {{template "go" .URL}}>{{.Label}}</a>{{end}}</nav>{{end}}
+{{if .Subs}}<nav class="tracks bank-row" aria-label="Subtitles"><span class="sub">Subtitles</span>{{range .Subs}}<a class="track{{if .On}} current{{end}}" {{template "go" .URL}}>{{.Label}}</a>{{end}}</nav>{{end}}{{end}}</div>
+<div id="targets" class="targets-card w-[min(24rem,calc(100vw-2rem))] max-h-[calc(100dvh-4rem)] overflow-auto p-(--pad) [&_.target]:flex [&_.target]:flex-col [&_.target]:items-start [&_.target]:justify-center [&_.target]:min-h-11 [&_.target]:py-1 [&_.target]:px-(--pad) [&_.target]:text-left [&_.target]:no-underline [&_.target]:w-full" popover><div class="targets flex-1 min-w-0 grid grid-cols-[minmax(0,1fr)] gap-(--gap)">{{with .PlayHere}}<a class="target here{{if $.I.Playing}} current{{end}}" {{template "go" .}}><b>This screen</b></a>{{end}}{{range .Online}}{{template "target" (dict "B" . "Back" $b "Pick" true)}}{{end}}</div>{{if and .TargetVerb (not .Targets)}}<p class="sub mt-(--gap) mb-0">Nothing else to play on yet: other screens show here once they are found.</p>{{end}}
+{{with .Offline}}<details class="offline-list mt-(--gap)"><summary>{{len .}} offline</summary><div class="targets flex-1 min-w-0 grid grid-cols-[minmax(0,1fr)] gap-(--gap) mt-(--gap)">{{range .}}{{template "target" (dict "B" . "Back" $b)}}{{end}}</div></details>{{end}}</div></nav>
+{{if and .AllOffline (not .PlayHere)}}<p class="offline-note">None of them can be reached right now.</p>{{end}}
+{{if .Playing}}{{with .Video}}{{template "video" .}}{{end}}{{else}}{{with .Card.Image}}<img class="poster item-poster" src="{{.}}" alt="">{{end}}{{end}}{{else}}{{with .Card.Image}}<img class="poster" src="{{.}}" alt="">{{end}}
+{{if or .Prev .Next}}<nav class="siblings flex justify-between gap-(--gap) mb-(--gap)" aria-label="Previous and next">{{with .Prev}}<a class="press" rel="prev" {{template "go" .}}>‹ Previous</a>{{end}}{{with .Next}}<a class="press ml-auto" rel="next" {{template "go" .}}>Next ›</a>{{end}}</nav>{{end}}{{end}}
+{{if .Editing}}{{template "view" (dict "V" .Children "Back" $b "Here" .Up)}}
+{{if .Actions}}<div class="add-bar sticky bottom-0 z-5 py-(--gap) bg-(--bay-bg,inherit) [&_.act.prompt_input[type=text]]:min-h-12 [&_.act_button]:min-h-12 [&_.act_button]:min-w-14 [&_.act_button]:justify-center [&_.flash]:mt-(--gap)">{{range .Actions}}{{template "button" (dict "B" . "Back" $b)}}{{end}}{{with $note}}{{template "note" .}}{{end}}</div>{{end}}
+{{if or .FullText .More}}<details class="page-more mt-[calc(2*var(--gap))] in-[.kb]:hidden"><summary class="min-h-12 flex items-center cursor-pointer">⋯ More</summary>{{with .FullText}}<h2 class="text-lg font-semibold mt-(--pad) mb-(--gap)">Full text</h2><pre class="text whitespace-pre-wrap wrap-anywhere m-0">{{.}}</pre>{{end}}{{range .More}}<h2 class="text-lg font-semibold mt-(--pad) mb-(--gap)">{{.Title}}</h2>{{template "view" (dict "V" .View "Back" $b "Here" $.I.Up)}}{{end}}</details>{{end}}
+{{else}}{{if and .Actions (not (or .Targets .PlayHere))}}<div class="actions">{{range .Actions}}{{template "button" (dict "B" . "Back" $b)}}{{end}}</div>{{end}}
+{{template "card" (bare .Card)}}
+{{with .Page}}<div class="page">{{.}}</div>{{end}}
+{{with .Children}}<h2 class="text-lg font-semibold mt-(--pad) mb-(--gap)">{{$.I.ChildrenFor}}</h2>{{template "view" (dict "V" . "Back" $b "Here" $.I.Up)}}{{end}}
+{{range .More}}<details class="more"><summary>{{.Title}}</summary>{{template "view" (dict "V" .View "Back" $b "Here" $.I.Up)}}</details>{{end}}
+{{with .FullText}}<details class="full-text"><summary>Full text</summary><pre class="text whitespace-pre-wrap wrap-anywhere m-0">{{.}}</pre></details>{{end}}{{end}}{{end}}
+</article>{{end}}{{end}}
+
+{{/* A picture fills the screen: the side thirds and a swipe go to the one before and after,
+× goes back to where it was opened from, and what it is (when, where, the album, the camera)
+is one press away. Nothing of the page shows through, while the next loads too. */}}
+{{define "viewer"}}{{$b := .Back}}{{with .I}}<figure class="viewer picture fixed inset-0 z-40 m-0 bg-black flex items-center justify-center"><img class="block size-full max-w-full max-h-full object-contain" src="{{.Picture}}" alt="{{.Card.Title}}">
+{{with .Prev}}<a class="vside vprev absolute inset-y-0 w-1/3 flex items-center text-white text-5xl no-underline opacity-50 [text-shadow:0_0_6px_#000] left-0 justify-start pl-4" rel="prev" {{template "go" .}} aria-label="Previous">‹</a>{{end}}{{with .Next}}<a class="vside vnext absolute inset-y-0 w-1/3 flex items-center text-white text-5xl no-underline opacity-50 [text-shadow:0_0_6px_#000] right-0 justify-end pr-4" rel="next" {{template "go" .}} aria-label="Next">›</a>{{end}}
+<a class="vclose absolute top-[max(.5rem,env(safe-area-inset-top))] right-2 z-2 size-12 flex items-center justify-center rounded-full bg-black/50 text-white text-[1.8rem] no-underline" {{template "go" (or .Out $b)}} aria-label="Close">×</a>
+<details class="vinfo absolute inset-x-0 bottom-0 z-2 max-h-[60%] overflow-auto px-4 pt-2 pb-[max(.5rem,env(safe-area-inset-bottom))] bg-black/65 text-white"><summary class="min-h-11 flex items-center cursor-pointer">{{.Card.Title}}</summary>{{if .Actions}}<div class="actions">{{range .Actions}}{{template "button" (dict "B" . "Back" $b)}}{{end}}</div>{{end}}{{template "card" (bare .Card)}}</details></figure>{{end}}{{end}}
+
+{{define "target"}}{{if .B.Disabled}}<div class="target offline" aria-disabled="true"><b>{{.B.Label}}</b><span class="sub">{{.B.Why}}</span></div>{{else}}<form class="act target-form contents" hx-post="/act/{{.B.Verb}}" hx-target="#bay" hx-push-url="false"{{if .B.Confirm}} data-confirm{{end}}>
+<input type="hidden" name="params" value="{{.B.Params}}"><input type="hidden" name="label" value="{{.B.Label}}">{{if .Pick}}<input type="hidden" name="pick" value="{{.B.Verb}}">{{end}}<input type="hidden" name="back" value="{{.Back}}">
+<button type="submit" class="target"><b>{{.B.Label}}</b></button></form>{{end}}{{end}}
+
+{{define "card"}}<article class="card p-(--pad) {{.State}}">
+{{with .Image}}<img class="poster" src="{{.}}" alt="">{{end}}
+{{with .Title}}<h2 class="text-lg font-semibold mt-0 mb-1">{{.}}</h2>{{end}}
+{{with .Sub}}<p class="sub">{{.}}</p>{{end}}
+{{with .Value}}<p class="big m-0">{{.}}</p>{{end}}
+{{if .Rows}}<dl>{{range .Rows}}<dt{{if .Bad}} class="bad"{{end}}>{{.Label}}</dt><dd{{if .Bad}} class="bad"{{end}}>{{.Value}}{{with .Normal}} <small class="normal">{{.}}</small>{{end}}</dd>{{end}}</dl>{{end}}
+{{with .Text}}<pre class="text whitespace-pre-wrap wrap-anywhere m-0">{{.}}</pre>{{end}}
+</article>{{end}}
+
+{{define "document"}}<article class="card document p-(--pad) {{.State}}">
+{{with .Title}}<h2 class="text-lg font-semibold mt-0 mb-1">{{.}}</h2>{{end}}
+{{with .Sub}}<p class="sub">{{.}}</p>{{end}}
+<pre class="text whitespace-pre-wrap wrap-anywhere m-0">{{.Text}}</pre>
+</article>{{end}}
+
+{{define "chart"}}{{$p := plot .}}<figure class="chart m-0">
+<svg class="block w-full h-32" viewBox="0 0 {{$p.W}} {{$p.H}}" preserveAspectRatio="none" role="img" aria-label="Chart, top {{$p.Max}}{{$p.Unit}}">{{range $p.Lines}}<polyline class="line line-{{.N}}" points="{{.Points}}" fill="none" vector-effect="non-scaling-stroke"/>{{end}}</svg>
+<figcaption><span class="max">top {{$p.Max}}{{$p.Unit}}</span>{{range $p.Lines}} <span class="key line-{{.N}}">{{.Name}} {{.Last}}</span>{{end}}</figcaption>
+</figure>{{end}}
+
+{{/* The play word: Continue from where the person left off, else the verb's own word. */}}
+{{define "play-word"}}{{if .Left}}<b>Continue</b> <span class="sub">from {{.Left}}</span>{{else}}{{or .TargetShort "Play"}}{{end}}{{end}}
+
+{{define "video"}}<figure class="video"><video controls playsinline autoplay preload="none" src="{{.Src}}"{{with .Poster}} poster="{{.}}"{{end}}{{with .Item}} data-item="{{.}}" data-start="{{$.Start}}" data-ps="{{$.Session}}" data-report="{{$.Report}}"{{end}} class="w-full max-h-[60dvh] in-[.expanded]:max-h-[80dvh]"></video><figcaption>{{.Title}}</figcaption></figure>{{end}}
+
+{{define "tasks"}}{{$b := .Back}}{{$g := ""}}<ul class="tasks list-none m-0 p-0 flex flex-col gap-[2px]">{{range .T.Items}}{{if ne .Group $g}}{{$g = .Group}}
+<li class="group"><h2 class="group">{{.Group}}</h2></li>{{end}}
+<li class="task flex items-center gap-(--pad) py-1 px-(--pad) min-h-11 max-[40rem]:flex-wrap max-[40rem]:gap-y-0{{if .Done}} done{{end}}">{{if .Toggle}}<form class="act tick" hx-post="/act/{{.Toggle.Verb}}" hx-target="#bay" hx-push-url="false">
+<input type="hidden" name="params" value="{{.Toggle.Params}}"><input type="hidden" name="label" value="{{.Toggle.Label}}: {{.Label}}"><input type="hidden" name="back" value="{{$b}}">
+<button type="submit" class="box inline-block size-6 p-0 !min-h-0" aria-label="{{.Toggle.Label}}: {{.Label}}"></button></form>{{else}}<span class="box inline-block size-6 p-0 !min-h-0{{if .Done}} ticked{{end}}" aria-hidden="true"></span>{{end}}
+<span class="label max-[40rem]:flex-[1_1_0] max-[40rem]:min-w-0">{{inline .Label}}</span>{{with .Sub}} <span class="sub ml-auto max-[40rem]:basis-full max-[40rem]:ml-[calc(1.5rem+var(--pad))]">{{.}}</span>{{end}}</li>{{end}}
+</ul>{{end}}
+
+{{/* A button is a form, so what it asks a person is just fields beside it: a choice is a
+select, anything else a text box. A confirm button needs a second press. */}}
+{{define "button"}}{{if and .B.Run .B.Disabled (eq .B.Why "done")}}<span class="act done" aria-disabled="true"><span class="press">✓ {{.B.Label}}</span></span>{{else if and .B.Run .B.Disabled}}<span class="act held" aria-disabled="true"><span class="press">{{.B.Label}}</span><span class="sub">{{.B.Why}}</span></span>{{else}}{{if .B.Fold}}<details class="fold"><summary>{{.B.Label}}</summary>{{end}}<form class="act{{if .B.Ask}} prompt{{end}}{{if .B.Danger}} danger{{end}}" hx-post="{{if .B.Run}}/run/{{.B.Run}}{{else}}/act/{{.B.Verb}}{{end}}" hx-target="#bay" hx-push-url="false"{{if .B.Confirm}} data-confirm{{end}}>
+<input type="hidden" name="params" value="{{.B.Params}}"><input type="hidden" name="label" value="{{or .B.Done .B.Label}}"><input type="hidden" name="back" value="{{.Back}}">
+{{range .B.Ask}}{{if .Choices}}{{$d := .Default}}<select name="ask.{{.Param}}" aria-label="{{.Label}}">{{range .Choices}}<option value="{{.Value}}"{{if not .Live}} disabled{{end}}{{if eq .Value $d}} selected{{end}}>{{.Label}}{{if not .Live}} (unavailable){{end}}</option>{{end}}</select>{{else}}<input type="text" name="ask.{{.Param}}" required placeholder="{{.Label}}" aria-label="{{.Label}}" value="{{.Default}}"{{if not $.B.Fold}} id="again-{{$.B.Verb}}-{{.Param}}" data-again{{end}}>{{end}}{{end}}
+<button type="submit"{{if .B.Danger}} class="danger"{{end}}{{if .B.Disabled}} disabled{{end}}>{{if .B.Fold}}Save{{else}}{{.B.Label}}{{end}}</button></form>{{if .B.Fold}}</details>{{end}}{{end}}{{end}}

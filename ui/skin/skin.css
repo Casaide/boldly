@@ -1,0 +1,117 @@
+/* Neutral skin: system fonts, plain colours, light and dark. Replace the whole /skin/
+   directory with boldly -skin <dir> (or BOLDLY_SKIN) to restyle the interface without touching it. */
+/* Rules sit in the skin layer, after Tailwind's utilities: a skin may restyle anything. */
+@layer skin {
+:root {
+  color-scheme: light dark;
+  --bg: #f6f6f4;
+  --fg: #1d1d1b;
+  --muted: #5c5c57;
+  --panel: #ffffff;
+  --line: #deded8;
+  --accent: #2f5fa8;
+  --ok: #2e7d4f;
+  --warn: #8a5800;
+  --crit: #b3261e;
+  --l0: #2f5fa8; --l1: #a3460f; --l2: #256840; --l3: #7d3592; --l4: #5c5c57; --l5: #b3261e;
+  /* Roles (docs/roles.md). */
+  --primary: #2f5fa8; --on-primary: #ffffff; --secondary: #ffffff; --on-secondary: #1d1d1b;
+  --danger: #b3261e; --on-danger: #ffffff; --info: #2f5fa8; --live: #2e7d4f; --current: #2f5fa8; --busy: #2f5fa8;
+}
+/* Dark when this screen asks for it (Settings › This screen), or follows a dark device. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-look=light]) {
+    --bg: #161615; --fg: #ececea; --muted: #9a9a94; --panel: #20201f; --line: #33332f;
+    --accent: #7aa7ec; --ok: #6cc28f; --warn: #e0a640; --crit: #ff9a90;
+    --l0: #7aa7ec; --l1: #f09a5f; --l2: #6cc28f; --l3: #c78be0; --l4: #9a9a94; --l5: #f07a70;
+    --primary: #7aa7ec; --on-primary: #161615; --secondary: #20201f; --on-secondary: #ececea;
+    --danger: #ff9a90; --on-danger: #161615; --info: #7aa7ec; --live: #6cc28f; --current: #7aa7ec; --busy: #7aa7ec;
+  }
+}
+:root[data-look=light] { color-scheme: light; }
+:root[data-look=dark] {
+    color-scheme: dark;
+    --bg: #161615; --fg: #ececea; --muted: #9a9a94; --panel: #20201f; --line: #33332f;
+    --accent: #7aa7ec; --ok: #6cc28f; --warn: #e0a640; --crit: #ff9a90;
+    --l0: #7aa7ec; --l1: #f09a5f; --l2: #6cc28f; --l3: #c78be0; --l4: #9a9a94; --l5: #f07a70;
+    --primary: #7aa7ec; --on-primary: #161615; --secondary: #20201f; --on-secondary: #ececea;
+    --danger: #ff9a90; --on-danger: #161615; --info: #7aa7ec; --live: #6cc28f; --current: #7aa7ec; --busy: #7aa7ec;
+  }
+body.boldly { background: var(--bg); color: var(--fg); font: 16px/1.35 system-ui, -apple-system, "Segoe UI", sans-serif; }
+a { color: inherit; }
+button, input { font: inherit; color: inherit; }
+
+.station, .press, .act button:where(:not(.box)), .back, .grow, .target-chip {
+  background: var(--secondary); color: var(--on-secondary); border: 1px solid var(--line); border-radius: var(--radius); cursor: pointer;
+}
+.station.current, .press.current { border-color: var(--current); color: var(--current); font-weight: 600; }
+.act input[type=text], .act select, .field, form.link :is(input, select), .filter { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); }
+form.link button { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); cursor: pointer; font-weight: 600; }
+
+#chain { color: var(--muted); font-size: .9rem; }
+#chain li.here { color: var(--fg); font-weight: 600; }
+#chain a { text-decoration: none; }
+
+.alert { background: var(--panel); border-radius: var(--radius); text-decoration: none; font-size: .9rem; }
+.alert.warn { background: color-mix(in srgb, var(--warn) 16%, var(--panel)); }
+.alert.crit { background: color-mix(in srgb, var(--crit) 18%, var(--panel)); }
+.alert.warn b { color: var(--warn); } .alert.crit b { color: var(--crit); }
+.alert .sub, .alert.more { color: var(--muted); }
+.readout { font-size: .9rem; color: var(--muted); }
+.readout b { color: var(--fg); }
+.readout.warn b { color: var(--warn); }
+.readout.crit b { color: var(--crit); }
+.st-readout.warn { color: var(--warn); }
+.st-readout.crit { color: var(--crit); }
+
+.bay-title { font-size: 1.25rem; }
+#bay .page :is(h1, h2, h3) { font-weight: 600; margin: 1em 0 .4em; }
+#bay .page h1 { font-size: 1.3rem; } #bay .page h2 { font-size: 1.15rem; } #bay .page h3 { font-size: 1rem; }
+.item, .task, .card { background: var(--panel); border-radius: var(--radius); }
+.item.warn { background: color-mix(in srgb, var(--warn) 16%, var(--panel)); }
+.item.crit { background: color-mix(in srgb, var(--crit) 18%, var(--panel)); }
+.item .sub, .task .sub, .sub { color: var(--muted); font-size: .85rem; }
+/* On a tinted row the quiet text leans toward the text colour, so it still reads (AA). */
+:is(.item, .alert):is(.warn, .crit) .sub { color: color-mix(in srgb, var(--muted) 45%, var(--fg)); }
+.item .value { font-variant-numeric: tabular-nums; }
+.task .box { border: 2px solid var(--muted); border-radius: .3rem; background: transparent; }
+.task .box.ticked, .task.done .box { background: var(--muted); }
+.task.done .label { text-decoration: line-through; color: var(--muted); }
+.big { font-size: 2.25rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+.big .unit { font-size: 1rem; color: var(--muted); margin-left: .2rem; }
+.card.warn .big { color: var(--warn); }
+.card.crit .big { color: var(--crit); }
+.card dt { color: var(--muted); font-size: .85rem; }
+.card dd { margin: 0 0 .4rem; }
+.chart svg { background: var(--panel); border-radius: var(--radius); }
+.chart .line { stroke-width: 2; }
+.chart figcaption { font-size: .85rem; color: var(--muted); display: flex; flex-wrap: wrap; gap: .75rem; }
+.line-0 { stroke: var(--l0); color: var(--l0); } .line-1 { stroke: var(--l1); color: var(--l1); }
+.line-2 { stroke: var(--l2); color: var(--l2); } .line-3 { stroke: var(--l3); color: var(--l3); }
+.line-4 { stroke: var(--l4); color: var(--l4); } .line-5 { stroke: var(--l5); color: var(--l5); }
+.flash { padding: .5rem var(--pad); border-radius: var(--radius); background: color-mix(in srgb, var(--ok) 15%, var(--panel)); }
+.error { padding: .5rem var(--pad); border-radius: var(--radius); background: color-mix(in srgb, var(--crit) 18%, var(--panel)); font-weight: 600; }
+.press-error.calm { padding: .5rem var(--pad); border-radius: var(--radius); }
+.press-error.calm, .problem.calm, .notice, .borrowed { background: color-mix(in srgb, var(--info) 14%, var(--panel)); }
+.empty { color: var(--muted); }
+:root { --menu-bg: var(--bg); }
+.row-menu .menu { border: 1px solid var(--line); }
+.target, .track { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); cursor: pointer; }
+.target.current, .track.current { border-color: var(--current); color: var(--current); }
+.target b { font-weight: 600; }
+.target.offline { cursor: default; opacity: .6; border-style: dashed; }
+.offline-note { color: var(--muted); font-size: .85rem; }
+.text { font: inherit; }
+.item.off .value { color: var(--muted); }
+/* Routines: the accent's own ink, readable in either look. */
+.deeper { color: var(--bg); }
+.empty { margin: .5rem 0; }
+.empty a { display: inline-block; min-height: 44px; line-height: 44px; color: var(--accent); }
+.headline.warn .big, .headline.warn .line { color: var(--warn); }
+.headline.crit .big, .headline.crit .line { color: var(--crit); }
+.headline.ok .big { color: var(--ok); }
+.headline .need, .from { color: var(--muted); }
+.card dd .normal { color: var(--muted); font-size: .8rem; }
+.card dt.bad, .card dd.bad { color: var(--warn); font-weight: 700; }
+.press .reading.warn { color: var(--warn); } .press .reading.crit { color: var(--crit); }
+}

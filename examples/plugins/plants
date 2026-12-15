@@ -1,0 +1,40 @@
+#!/bin/sh
+# A whole Boldly plugin, in shell: a read, an act, how a plant looks, and the
+# station it all appears on. Asked for its manifest it says what it offers;
+# otherwise it reads one call as JSON on stdin and answers with JSON.
+if [ "$1" = manifest ]; then
+  cat <<'CUE'
+name: "plants", version: "0.1.0"
+entities: plant: {
+	label: "name", sub: "spot", value: "${moisture|pct} wet"
+	state: "${moisture|atleast:30:ok:warn}"
+	fields: moisture: {kind: "percent", name: "wet"}
+}
+verbs: {
+	"plant.list":  {title: "Plants", tier: "read", result: "plant", shape: "list", items: "plants", params: {}}
+	"plant.water": {title: "Water", tier: "act", item: "id", row: true, params: id: string}
+}
+routines: plants: {
+	name: "plants", title: "Plants", place: "station"
+	steps: [{call: "plant.list", title: "Plants", as: "plants"}]
+}
+CUE
+  exit 0
+fi
+
+# Where the pretend plants keep how wet they are.
+wet=${TMPDIR:-/tmp}/plants-wet
+[ -f "$wet" ] || printf 'basil 22\nfern 64\nfig 41\n' > "$wet"
+call=$(cat)
+case "$call" in
+*plant.water*)
+  id=$(printf '%s' "$call" | sed -n 's/.*"id": *"\([^"]*\)".*/\1/p')
+  sed -i.bak "s/^$id .*/$id 90/" "$wet" && rm -f "$wet.bak"
+  echo '{}' ;;
+*)
+  set -- $(cat "$wet")
+  echo "{\"plants\": [
+    {\"id\": \"basil\", \"name\": \"Basil\", \"spot\": \"kitchen window\", \"moisture\": $2},
+    {\"id\": \"fern\", \"name\": \"Fern\", \"spot\": \"bathroom\", \"moisture\": $4},
+    {\"id\": \"fig\", \"name\": \"Fiddle-leaf fig\", \"spot\": \"living room\", \"moisture\": $6}]}" ;;
+esac
