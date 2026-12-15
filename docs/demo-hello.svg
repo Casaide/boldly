@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="542" height="394" viewBox="0 0 542 394" role="img" aria-label="hello, lamp">
+<style>text{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,'DejaVu Sans Mono',monospace;font-size:14px;white-space:pre}.l{opacity:0;animation:in .25s ease-out forwards}@keyframes in{to{opacity:1}}@media (prefers-reduced-motion:reduce){.l{animation:none;opacity:1}}</style>
+<rect width="542" height="394" rx="10" fill="#0D1117" stroke="#30363D"/>
+<path d="M0 10 A10 10 0 0 1 10 0 H532 A10 10 0 0 1 542 10 V24 H0 Z" fill="#161B22"/>
+<circle cx="16" cy="12" r="5" fill="#30363D"/>
+<circle cx="32" cy="12" r="5" fill="#30363D"/>
+<circle cx="48" cy="12" r="5" fill="#30363D"/>
+<text x="271" y="16.5" fill="#8B949E" text-anchor="middle" style="font-size:12px">hello, lamp</text>
+<text class="l" style="animation-delay:0.60s" x="18" y="47.0" xml:space="preserve"><tspan fill="#E6EDF3" fill-opacity="0.6">$ </tspan><tspan fill="#E6EDF3" font-weight="700">boldly list lamp</tspan></text>
+<text class="l" style="animation-delay:0.65s" x="18" y="66.0" xml:space="preserve"><tspan fill="#E6EDF3" font-weight="700">lamp.get</tspan><tspan fill="#E6EDF3">     </tspan><tspan fill="#39C5CF">reads</tspan><tspan fill="#E6EDF3">  Is the lamp on?  </tspan><tspan fill="#E6EDF3" fill-opacity="0.6">lamp</tspan></text>
+<text class="l" style="animation-delay:0.70s" x="18" y="85.0" xml:space="preserve"><tspan fill="#E6EDF3" font-weight="700">lamp.switch</tspan><tspan fill="#E6EDF3">  </tspan><tspan fill="#D29922">acts </tspan><tspan fill="#E6EDF3">  Switch the lamp  </tspan><tspan fill="#E6EDF3" fill-opacity="0.6">lamp</tspan></text>
+<text class="l" style="animation-delay:0.75s" x="18" y="104.0" xml:space="preserve"></text>
+<text class="l" style="animation-delay:1.35s" x="18" y="123.0" xml:space="preserve"><tspan fill="#E6EDF3" fill-opacity="0.6">$ </tspan><tspan fill="#E6EDF3" font-weight="700">boldly try lamp.switch &#39;{&#34;on&#34;: true}&#39;</tspan></text>
+<text class="l" style="animation-delay:1.40s" x="18" y="142.0" xml:space="preserve"><tspan fill="#D29922">would</tspan><tspan fill="#E6EDF3">  </tspan><tspan fill="#E6EDF3" font-weight="700">lamp.switch</tspan><tspan fill="#E6EDF3"> on: true  </tspan><tspan fill="#E6EDF3" fill-opacity="0.6">(held back)</tspan></text>
+<text class="l" style="animation-delay:1.45s" x="18" y="161.0" xml:space="preserve"><tspan fill="#E6EDF3" fill-opacity="0.6">1 held back; run it to do them</tspan></text>
+<text class="l" style="animation-delay:1.50s" x="18" y="180.0" xml:space="preserve"></text>
+<text class="l" style="animation-delay:2.10s" x="18" y="199.0" xml:space="preserve"><tspan fill="#E6EDF3" fill-opacity="0.6">$ </tspan><tspan fill="#E6EDF3" font-weight="700">boldly save &#34;Lamp on&#34; &#39;lamp.switch on: true&#39;</tspan></text>
+<text class="l" style="animation-delay:2.15s" x="18" y="218.0" xml:space="preserve"><tspan fill="#E6EDF3" font-weight="700">lamp-on</tspan><tspan fill="#E6EDF3">  Lamp on  </tspan><tspan fill="#D29922">acts </tspan></text>
+<text class="l" style="animation-delay:2.20s" x="18" y="237.0" xml:space="preserve"><tspan fill="#E6EDF3">  lamp.switch on: true</tspan></text>
+<text class="l" style="animation-delay:2.25s" x="18" y="256.0" xml:space="preserve"><tspan fill="#E6EDF3">  </tspan><tspan fill="#E6EDF3" fill-opacity="0.6">made of</tspan><tspan fill="#E6EDF3"> lamp.switch</tspan></text>
+<text class="l" style="animation-delay:2.30s" x="18" y="275.0" xml:space="preserve"></text>
+<text class="l" style="animation-delay:2.90s" x="18" y="294.0" xml:space="preserve"><tspan fill="#E6EDF3" fill-opacity="0.6">$ </tspan><tspan fill="#E6EDF3" font-weight="700">boldly run lamp-on</tspan></text>
+<text class="l" style="animation-delay:2.95s" x="18" y="313.0" xml:space="preserve"><tspan fill="#3FB950">done</tspan></text>
+<text class="l" style="animation-delay:3.00s" x="18" y="332.0" xml:space="preserve"></text>
+<text class="l" style="animation-delay:3.60s" x="18" y="351.0" xml:space="preserve"><tspan fill="#E6EDF3" fill-opacity="0.6">$ </tspan><tspan fill="#E6EDF3" font-weight="700">boldly run lamp.get</tspan></text>
+<text class="l" style="animation-delay:3.65s" x="18" y="370.0" xml:space="preserve"><tspan fill="#3FB950">done</tspan><tspan fill="#E6EDF3"> </tspan><tspan fill="#E6EDF3" fill-opacity="0.6">{&#34;on&#34;:true}</tspan></text>
+</svg>

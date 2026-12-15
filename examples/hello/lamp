@@ -1,0 +1,15 @@
+#!/bin/sh
+# A whole plugin: a lamp you can look at and switch. Asked for its manifest it
+# says what it can do; otherwise it answers one JSON call on stdin.
+if [ "$1" = manifest ]; then
+  echo 'name: "lamp", version: "0.1.0"
+verbs: "lamp.get":    {title: "Is the lamp on?", tier: "read", params: {}}
+verbs: "lamp.switch": {title: "Switch the lamp", tier: "act",  params: on: bool}'
+  exit
+fi
+state=${TMPDIR:-/tmp}/lamp
+case $(cat) in
+*'"on": true'* | *'"on":true'*) echo true > "$state"; echo '{}' ;;
+*'"on": false'* | *'"on":false'*) echo false > "$state"; echo '{}' ;;
+*) echo "{\"on\": $(cat "$state" 2>/dev/null || echo false)}" ;;
+esac
