@@ -25,7 +25,7 @@ Most of what we do on computers is reading something, deciding, and pressing som
 
 The bet is that it works if everything underneath is small, typed and visible. Every capability is a plugin verb ("list the films", "water the basil"), every screen is a routine made of those verbs (in [Subroutine](https://github.com/casaide/subroutine)), and the interface only ever has to draw verbs, their results, and routines of them. Add a plugin and its screens appear. Ask Claude for something new and what comes back is a plugin or a routine, both of which are checked before they run and can be opened up to see what they're made of.
 
-The look comes from the same idea. Everything you can do sits in front of you as banks of keys, with the result in a bay beside them, which is borrowed from the control panels in films more than from apps. A UX person would tell you that's far too many buttons, and for an app designed once they'd be right, but when the controls are generated it matters more that you can see all of them, and see where each one leads, than that the screen looks tidy.
+That changes what an action is. In most software a button is a promise someone else wrote, and what it does is hidden behind it. Here every action is a small program you can read: a step that calls a plugin verb, or a routine that calls other routines, all the way down. So you can open anything you can press, see what it's made of, try it with its effects held back, and change one step without touching the rest. A screen stops being a fixed design and becomes a view of the programs you've got, which is what makes it safe to let an AI add to it while you're using it.
 
 <p align="center">
   <img src="docs/phones.png" alt="Three phone screens: the home station with its keys and the alert bar, a film with a Play key and its details, and the machine station with an alert, drives and disks" width="880">
@@ -38,11 +38,9 @@ A few rules came out of that, and the code sticks to them:
 | Rule | What it means | Why |
 | :-- | :-- | :-- |
 | 🧱 **Stations are routines** | Every screen, the alert bar and every readout is a Subroutine routine, and every key on it is one step. | There's no second way to build a screen, so anything you see you can open, change, test and give to someone else, and Claude only has to learn one thing. |
+| 🔍 **Anything you can press, you can open** | A key opens into the steps it runs, and those open into theirs, down to plugin verbs. | You can't trust or fix what you can't see inside, and a person (or an AI) learns the vocabulary one level at a time. |
+| 🧪 **See it before it acts** | While you build, the reads run for real and the acts are only described, until you press Run. | The first time something deletes or switches off, you want the list first, against the real system rather than a guess. |
 | 🔌 **Plugins bring their screens** | A plugin's manifest says how its things look (a plant has a name, a spot and how wet it is) and can carry stations of its own. | Adding a capability is one drop into a folder, with nothing in Boldly to edit and no release to wait for. |
-| 🖥️ **Drawn on the server** | Pages are HTML from Go, swapped in place with [htmx](https://htmx.org), with a little JS only where there's no way round it. | One renderer serves a phone, a laptop and a wall panel, and the server knows every slot before it draws, so nothing jumps about as it loads. |
-| 📴 **Sources can be away** | A plugin that can't reach its system says so (exit 75), and Boldly shows the last answer with its time and holds presses until it's back. | In a house something is always switched off; a broken NAS shouldn't take the TV remote down with it. |
-| 🎨 **Many themes, one layout** | Themes are CSS over one fixed placement of banks and keys, and each person picks their own. | A theme can't break a screen, so trying a new look costs nothing, and you can keep a private one in your own binary. |
-| 👥 **People come from the network** | With people configured, who's asking comes from [Tailscale](https://tailscale.com), and each verb says who may use it. | No passwords for Boldly to keep, and a shared screen can switch person by confirming on your phone. |
 
 ## Try it
 
@@ -50,11 +48,7 @@ A few rules came out of that, and the code sticks to them:
 go run github.com/casaide/boldly/cmd/boldly@latest
 ```
 
-and open <http://127.0.0.1:8787>. It starts with a demo house of made-up plugins (a film library, a notes app, a machine with a nearly full disk and a failed backup, and a radio that finds nearby devices), so there's something to press. `-demo=false` leaves them out, and `-skin neon` or `-skin phosphor` changes the look everyone starts on.
-
-<p align="center">
-  <img src="docs/themes.png" alt="The same home station in three themes: Boldly in terracotta, teal and rose on warm black, Neon, and green Phosphor" width="880">
-</p>
+and open <http://127.0.0.1:8787>. It starts with a demo house of made-up plugins (a film library, a notes app, a machine with a nearly full disk and a failed backup, and a radio that finds nearby devices), so there's something to press. `-demo=false` leaves them out.
 
 ## A plugin is a few lines of anything
 
@@ -102,8 +96,10 @@ The composer is where routines get made without typing. The draft runs along the
 ## How it fits together
 
 <p align="center">
-  <img src="docs/how-it-works.svg" alt="Plugins feed the host, which builds one checked catalog and knows who answers; routines become stations; the renderer draws them on the server, in any theme, for a phone, a browser or a wall panel" width="880">
+  <img src="docs/how-it-works.svg" alt="Plugins feed the host, which builds one checked catalog and knows who answers; routines become stations; the renderer draws them on the server, for a phone, a browser or a wall panel" width="880">
 </p>
+
+Pages are HTML drawn on the server and swapped in place with [htmx](https://htmx.org), so one renderer serves a phone, a laptop and a wall panel. A plugin whose system is switched off says it's away (exit 75) and Boldly shows its last answer with the time, and with people configured, who's asking comes from [Tailscale](https://tailscale.com) and each verb says who may use it.
 
 Boldly is a library first. `cmd/boldly` is a hundred-odd lines of putting the pieces together, and an app of your own looks like this:
 
@@ -119,14 +115,14 @@ http.ListenAndServe(":8787", u)
 | :-- | :-- |
 | `adapter` | the host: loads every plugin, checks their routines, tracks who answers, keeps last answers |
 | `plugin` | runs plugins, as executables or in-process Go funcs, with roles per verb |
-| `ui` | the renderer: stations, the composer, the alert bar, settings, offline copy, themes |
+| `ui` | the renderer: stations, the composer, the alert bar, settings, offline copy |
 | `view` | how results are shaped and formatted: lists, cards, charts, documents, fields |
 | `person` | people, roles, devices from Tailscale, switching person on a shared screen |
 | `shelf` | copies of what plays, kept on the device so it plays offline, and your place in it |
 | `notice`, `system` | the notice board routines write to, and the systems added in Settings |
 | `fetch` | HTTP with timeouts and away detection, for plugins that call APIs |
 | `demo` | the made-up house the tests and the first run use |
-| `skins` | the Boldly, Neon and Phosphor themes |
+| `skins` | how it looks: CSS over the one layout |
 | `cmd/boldly` | the server |
 
 Real plugins (Jellyfin, Netdata, SilverBullet, drives) are moving to [boldly-plugins](https://github.com/casaide/boldly-plugins), one folder each.
@@ -144,7 +140,7 @@ There's a lot in this space and we've taken ideas from most of it. What none of 
 | **Apple Shortcuts, Tasker** | Combining what your apps can do, on the phone itself | Tied to one platform, the results don't become screens, no text form to review |
 | **Generative UI (v0, Claude artifacts, chat apps that draw widgets)** | A new interface in seconds, from a sentence | Generated fresh each time, so nothing's stable, nothing's checked, and you can't open it up and change one step |
 
-The look owes more to film and TV control panels than to any of these, and the composer owes a lot to Scratch and to Shortcuts.
+The composer owes a lot to Scratch and to Shortcuts.
 
 ## Does any of this make sense?
 
@@ -156,4 +152,4 @@ Status: experimental. The manifest fields and packages will change, so don't bui
 
 ## Licence
 
-[Apache-2.0](LICENSE). The Barlow Condensed font in the themes is under the SIL Open Font License, vendored [htmx](https://htmx.org) is 0BSD and [hls.js](https://github.com/video-dev/hls.js) is Apache-2.0.
+[Apache-2.0](LICENSE). The Barlow Condensed font is under the SIL Open Font License, vendored [htmx](https://htmx.org) is 0BSD and [hls.js](https://github.com/video-dev/hls.js) is Apache-2.0.

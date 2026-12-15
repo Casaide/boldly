@@ -408,22 +408,16 @@ html body.boldly:has(#bay > .composer) #bay { position: fixed; inset: 0; z-index
 .cmp-key span { font-size: 1.05rem; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cmp-soft { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)) minmax(0, .7fr) repeat(2, minmax(0, 1fr)); gap: 4px; }
 .cmp-softkey.erase { font-size: 1.4em; }
-/* A bank as the banks draw one: its outer ends are rounded caps, only the keys between are square. */
-.cmp-keys > :nth-child(3n+1), .cmp-pad-l { border-radius: 28px 0 0 28px; }
-.cmp-keys > :nth-child(3n) { border-radius: 0 28px 28px 0; }
-.cmp-keys > :nth-child(3n+1) { padding-left: 18px; }
-.vs-pad > .vs-padkey:nth-child(3n+1) { border-radius: 22px 0 0 22px; }
 .cmp-key.blank { visibility: hidden; }
 .cmp-said { margin: 0 0 .35rem; font-weight: 600; }
 /* A press in flight dims the composer's own keys; the frame behind never shows through. */
 body.busy #bay:has(> .composer) { opacity: 1; }
 body.busy #bay > .composer .cmp-grid { opacity: .6; transition: opacity .15s; }
 .cmp-softkey { min-height: 48px; display: flex; align-items: center; justify-content: center; font-weight: 600; }
-.cmp-softkey.leave { border-radius: 24px 0 0 24px; }
 .cmp-do { display: contents; }
 button.cmp-softkey { border: 0; font: inherit; font-weight: 600; cursor: pointer; padding: 0 4px; }
 .cmp-softkey.keep { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 0 10px; }
-.cmp-hint { margin: .25rem 0 0; font-size: .8rem; opacity: .8; } .cmp-softkey.keep { border-radius: 0 24px 24px 0; }
+.cmp-hint { margin: .25rem 0 0; font-size: .8rem; opacity: .8; }
 .cmp-side { position: relative; }
 .cmp-ring-over { position: absolute; inset: 0 0 52px 0; z-index: 5; display: flex; align-items: center; justify-content: center; }
 .cmp-ring { width: min(100%, 22rem); aspect-ratio: 1; touch-action: manipulation; }
@@ -450,26 +444,24 @@ button.cmp-softkey { border: 0; font: inherit; font-weight: 600; cursor: pointer
   /* Run and Save are the console's big corners here: not again on the soft keys. */
   .cmp-soft { grid-template-columns: repeat(2, minmax(0, 1fr)) minmax(0, .7fr); }
   .cmp-soft > .cmp-do, .cmp-soft > .cmp-softkey.keep { display: none; }
-  .cmp-soft > .cmp-softkey.erase { border-radius: 0 24px 24px 0; }
   /* The bank beside the ring holds the groups: their keys don't come twice. */
   .cmp-keys > .cmp-key.group:not(.open) { display: none; }
 }
 /* The console's bank: every group, densely, with how many of its routines fit here. */
 .cmp-bank { display: flex; flex-direction: column; gap: 4px; min-height: 0; overflow: auto; }
-.cmp-pill { flex: 1 1 0; min-height: 34px; max-height: 56px; display: flex; justify-content: space-between; align-items: center; gap: 6px; padding: 0 14px 0 10px; border-radius: 0 20px 20px 0; }
+.cmp-pill { flex: 1 1 0; min-height: 34px; max-height: 56px; display: flex; justify-content: space-between; align-items: center; gap: 6px; padding: 0 14px 0 10px; }
 .cmp-pill small { font-size: .65rem; } .cmp-pill span { font-size: 1rem; }
 .cmp-ring.fanned .seg text { font-size: 9px; } .cmp-ring.fanned .seg.outer text { font-size: 10px; }
 .cmp-ring.fanned .mid text { font-size: 11px; }
 
 /* The viewscreen: what the picked (or last) step gives, drawn as what it is. */
-/* The viewscreen is framed as the banks frame a region: its head bar turns a rounded corner (an
-   elbow) down its side, and what it shows sits on black inside. */
+/* The viewscreen is framed by its head bar and a bar down its side, and what it shows sits on
+   black inside. */
 .vs { --elbow: 26px; flex: 1 1 auto; display: flex; flex-direction: column; gap: 6px; min-height: 6rem; min-width: 0; position: relative; }
-.vs::before { content: ""; position: absolute; left: 0; top: 18px; bottom: 0; width: var(--elbow); border-radius: 0 0 0 calc(var(--elbow) / 1.2); pointer-events: none; }
-.vs::after { content: ""; position: absolute; left: var(--elbow); top: 36px; width: 18px; height: 18px; pointer-events: none; }
+.vs::before { content: ""; position: absolute; left: 0; top: 18px; bottom: 0; width: var(--elbow); pointer-events: none; }
 .vs > .vs-body, .vs > .vs-tray { margin-left: calc(var(--elbow) + 8px); }
 .vs-head { display: flex; align-items: center; gap: 6px; min-height: 36px; min-width: 0; }
-.vs-step { flex: none; display: flex; align-items: center; min-height: 36px; padding: 0 14px 0 calc(var(--elbow) + 8px); border-radius: 26px 0 0 0; font-size: 1.15rem; }
+.vs-step { flex: none; display: flex; align-items: center; min-height: 36px; padding: 0 14px 0 calc(var(--elbow) + 8px); font-size: 1.15rem; }
 .vs-sub { flex: 0 1 auto; min-width: 3rem; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .9rem; }
 .vs-sub .cmp-said { margin: 0; }
 .vs-rule { flex: 1 1 0; height: 12px; min-width: 0; }
@@ -488,7 +480,7 @@ body.busy .composer .vs-rule { background-size: 48px 100%; animation: vs-run .6s
 .vs:is(.is-failed, .is-problem) .vs-body { align-content: center; }
 .vs-failed .vs-note { margin: .35rem 0 0; font-size: .95rem; text-transform: none; }
 .vs-tab { flex: none; display: flex; align-items: center; min-height: 36px; min-width: 44px; justify-content: center; padding: 0 10px; font-size: .85rem; }
-.vs-tab:last-child { border-radius: 0 18px 18px 0; }
+
 .vs-body { flex: 1 1 auto; min-height: 0; overflow: auto; position: relative; display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 8px;
   padding: .5rem .75rem; }
 .vs:is(.is-plot, .is-readout, .is-trace) .vs-body { align-content: stretch; }
@@ -535,7 +527,7 @@ body.busy .composer .vs-rule { background-size: 48px 100%; animation: vs-run .6s
 .vs-picked > b { display: block; font-size: 1.3rem; margin-bottom: .25rem; }
 .vs-tray { display: flex; gap: 4px; min-width: 0; overflow-x: auto; scrollbar-width: none; }
 .vs-offer { flex: 1 0 auto; display: flex; align-items: center; justify-content: center; gap: .4rem; min-height: 44px; padding: 0 14px; white-space: nowrap; }
-.vs-offer:first-child { border-radius: 22px 0 0 22px; } .vs-offer:last-child { border-radius: 0 22px 22px 0; }
+
 .vs-offer small { opacity: .8; }
 /* The pad: small, over the screen's corner, only while a number is being typed. */
 .vs-input { position: absolute; right: 8px; bottom: 8px; z-index: 3; width: min(15rem, calc(100% - 16px)); display: grid; gap: 6px; padding: 8px; box-sizing: border-box; }
@@ -544,7 +536,7 @@ body.busy .composer .vs-rule { background-size: 48px 100%; animation: vs-run .6s
 .vs-pad { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-rows: 44px; gap: 4px; }
 .vs-padkey { display: flex; font-size: 1.2rem; align-items: center; justify-content: center; min-width: 0; }
 .vs-padkey.erase { grid-column: 4; grid-row: 1; }
-.vs-padkey.set { grid-column: 4; grid-row: 2 / span 3; border-radius: 0 24px 24px 0; }
+.vs-padkey.set { grid-column: 4; grid-row: 2 / span 3; }
 .vs-padkey.off { opacity: .35; }
 @container (max-height: 30rem) { .vs-pad { grid-auto-rows: 36px; } .vs-typed { font-size: 1.5rem; } }
 @container (max-height: 46rem) { .cmp-keys { grid-auto-rows: 48px; } .cmp-type { height: 48px; } }
@@ -568,23 +560,23 @@ html body .composer :is(.cmp-line, .cmp-choice span, .cmp-info dd, .vs-fields dd
   html body.boldly:has(#bay > .composer) #bay { border: 0; border-radius: 0; }
   #bay:has(> .composer) { background: var(--bg, #000); }
   .composer a.cmp-part.picked sup { color: #000; }
-  .composer .cmp-said { color: var(--blue, #7ab0e8); } .composer .cmp-said.no { color: var(--crit, #e44); }
-  .composer a.cmp-softkey.erase { background: var(--tan, #c49a6c); }
-  .composer .hue-0 { --c: var(--peach, #e8b07a); } .composer .hue-1 { --c: var(--blue, #7ab0e8); } .composer .hue-2 { --c: var(--orange, #e8875a); } .composer .hue-3 { --c: var(--peri, #8a8ae8); }
-  .composer .hue-4 { --c: var(--tan, #c49a6c); } .composer .hue-5 { --c: var(--amber, #e8a040); } .composer .hue-6 { --c: #9cc; } .composer .hue-7 { --c: #c9a; }
-  .composer .hue-flow { --c: var(--tan, #c49a6c); } .composer .hue-time { --c: var(--blue, #7ab0e8); } .composer .hue-my { --c: var(--lav, #b48ab4); }
+  .composer .cmp-said { color: var(--blue, #6aa0d8); } .composer .cmp-said.no { color: var(--crit, #e44); }
+  .composer a.cmp-softkey.erase { background: var(--tan, #a89880); }
+  .composer .hue-0 { --c: var(--peach, #d0a070); } .composer .hue-1 { --c: var(--blue, #6aa0d8); } .composer .hue-2 { --c: var(--orange, #d8784a); } .composer .hue-3 { --c: var(--peri, #8890c8); }
+  .composer .hue-4 { --c: var(--tan, #a89880); } .composer .hue-5 { --c: var(--amber, #d89a3a); } .composer .hue-6 { --c: #9cc; } .composer .hue-7 { --c: #c9a; }
+  .composer .hue-flow { --c: var(--tan, #a89880); } .composer .hue-time { --c: var(--blue, #6aa0d8); } .composer .hue-my { --c: var(--lav, #a88aa8); }
   .composer .cmp-program { background: var(--panel, #1b1b1b); }
   .composer :is(.cmp-info, .cmp-edit) { background: var(--panel, #1b1b1b); }
-  .composer .cmp-name, .composer .cmp-part sup { color: var(--lav, #b48ab4); }
+  .composer .cmp-name, .composer .cmp-part sup { color: var(--lav, #a88aa8); }
   .composer a.cmp-part.cat { color: color-mix(in srgb, var(--c, currentColor) 60%, #888); }
   .composer a.cmp-part.name { color: var(--c, currentColor); }
-  .composer a.cmp-part.value { color: var(--blue, #7ab0e8); }
-  .composer a.cmp-part.hole { color: var(--orange, #e8875a); }
-  .composer a.cmp-part.label { color: var(--tan, #c49a6c); }
-  .composer .cmp-type-label { background: var(--tan, #c49a6c); color: #000; border-radius: 24px 0 0 24px; }
-  .composer .cmp-type input[type=text] { background: var(--panel, #1b1b1b); color: var(--fg, #eee); border: 0; border-bottom: 2px solid var(--tan, #c49a6c); }
-  .composer a.cmp-part.picked { background: var(--c, var(--blue, #7ab0e8)); color: #000; }
-  .composer a.cmp-part.value.picked, .composer a.cmp-part.hole.picked { background: var(--blue, #7ab0e8); }
+  .composer a.cmp-part.value { color: var(--blue, #6aa0d8); }
+  .composer a.cmp-part.hole { color: var(--orange, #d8784a); }
+  .composer a.cmp-part.label { color: var(--tan, #a89880); }
+  .composer .cmp-type-label { background: var(--tan, #a89880); color: #000; }
+  .composer .cmp-type input[type=text] { background: var(--panel, #1b1b1b); color: var(--fg, #eee); border: 0; border-bottom: 2px solid var(--tan, #a89880); }
+  .composer a.cmp-part.picked { background: var(--c, var(--blue, #6aa0d8)); color: #000; }
+  .composer a.cmp-part.value.picked, .composer a.cmp-part.hole.picked { background: var(--blue, #6aa0d8); }
   .composer .cmp-part.bad { text-decoration-color: var(--crit, #e44); }
   /* A routine it runs, opened in place: {…} opens it, its braces close it; its steps read
      in the routine's own colours, quieter, and aren't edited here. */
@@ -593,7 +585,7 @@ html body .composer :is(.cmp-line, .cmp-choice span, .cmp-info dd, .vs-fields dd
   .composer .cmp-part.inner { font-size: .85em; }
   .composer span.cmp-part.inner { color: color-mix(in srgb, var(--c, var(--fg, #eee)) 55%, #999); }
   .composer span.cmp-part.inner.sep { opacity: .6; }
-  .composer .cmp-warn { color: var(--warn, #e8a040); }
+  .composer .cmp-warn { color: var(--warn, #d89a3a); }
   .composer a.cmp-key { background: color-mix(in srgb, var(--c, #888) 28%, #111); color: var(--c, currentColor); }
   .composer a.cmp-key small { color: var(--fg, #eee); opacity: .85; }
   .composer a.cmp-key.group { background: var(--c, #888); color: #000; }
@@ -602,8 +594,8 @@ html body .composer :is(.cmp-line, .cmp-choice span, .cmp-info dd, .vs-fields dd
   .composer .cmp-ring.fanned .seg:nth-of-type(odd) path { fill: color-mix(in srgb, var(--c, #888) 85%, #000); }
   .composer a.cmp-key:first-child { background: var(--c, #888); color: #000; }
   .composer a.cmp-key:first-child small { color: #000; }
-  .composer a.cmp-key.more { --c: var(--peri, #8a8ae8); }
-  .composer .cmp-key.hue-value { --c: var(--blue, #7ab0e8); }
+  .composer a.cmp-key.more { --c: var(--peri, #8890c8); }
+  .composer .cmp-key.hue-value { --c: var(--blue, #6aa0d8); }
   .composer .cmp-key.hue-value span { text-transform: none; }
   .composer a.cmp-softkey { color: #000; }
   .composer .cmp-ring-over { background: color-mix(in srgb, var(--bg, #000) 82%, transparent); }
@@ -613,66 +605,65 @@ html body .composer :is(.cmp-line, .cmp-choice span, .cmp-info dd, .vs-fields dd
   .composer .cmp-ring .mid circle { fill: var(--c, #888); }
   .composer .cmp-ring .mid text { fill: #000; }
   .composer .cmp-ring .seg:focus-visible path, .composer .cmp-ring .seg:hover path { stroke: #fff; stroke-width: 2px; }
-  .composer a.cmp-softkey.leave { background: var(--tan, #c49a6c); } .composer a.cmp-softkey.undo { background: var(--peri, #8a8ae8); }
-  .composer .cmp-softkey.do { background: var(--blue, #7ab0e8); color: #000; }
-  .composer .armed .cmp-softkey.do { background: var(--crit, #e44); } .composer a.cmp-softkey.keep { background: var(--orange, #e8875a); }
-  .composer .vs-step { background: var(--amber, #e8a040); color: #000; }
+  .composer a.cmp-softkey.leave { background: var(--tan, #a89880); } .composer a.cmp-softkey.undo { background: var(--peri, #8890c8); }
+  .composer .cmp-softkey.do { background: var(--blue, #6aa0d8); color: #000; }
+  .composer .armed .cmp-softkey.do { background: var(--crit, #e44); } .composer a.cmp-softkey.keep { background: var(--orange, #d8784a); }
+  .composer .vs-step { background: var(--amber, #d89a3a); color: #000; }
   .composer .vs-sub { color: var(--fg, #eee); }
-  .composer .vs-rule { background: var(--amber, #e8a040); }
-  body.busy .composer .vs-rule { background: repeating-linear-gradient(90deg, var(--amber, #e8a040) 0 36px, #000 36px 48px); background-size: 48px 100%; }
-  .composer .vs-busy { color: var(--amber, #e8a040); }
+  .composer .vs-rule { background: var(--amber, #d89a3a); }
+  body.busy .composer .vs-rule { background: repeating-linear-gradient(90deg, var(--amber, #d89a3a) 0 36px, #000 36px 48px); background-size: 48px 100%; }
+  .composer .vs-busy { color: var(--amber, #d89a3a); }
   .composer .vs-failed b { color: var(--crit, #e44); }
   .composer .vs.is-failed .vs-step, .composer .vs.is-failed::before { background: var(--crit, #e44); }
-  .composer .vs.is-problem .vs-step, .composer .vs.is-problem::before { background: var(--orange, #e8875a); }
-  .composer .vs-failed.problem b { color: var(--orange, #e8875a); } .composer .vs-note { color: var(--tan, #c49a6c); }
-  .composer a.vs-tab { background: color-mix(in srgb, var(--tan, #c49a6c) 30%, #111); color: var(--tan, #c49a6c); }
-  .composer a.vs-tab.on { background: var(--amber, #e8a040); color: #000; }
-  .composer .vs::before { background: var(--amber, #e8a040); }
-  .composer .vs::after { background: radial-gradient(circle at 100% 100%, transparent 17.5px, var(--amber, #e8a040) 18px); }
+  .composer .vs.is-problem .vs-step, .composer .vs.is-problem::before { background: var(--orange, #d8784a); }
+  .composer .vs-failed.problem b { color: var(--orange, #d8784a); } .composer .vs-note { color: var(--tan, #a89880); }
+  .composer a.vs-tab { background: color-mix(in srgb, var(--tan, #a89880) 30%, #111); color: var(--tan, #a89880); }
+  .composer a.vs-tab.on { background: var(--amber, #d89a3a); color: #000; }
+  .composer .vs::before { background: var(--amber, #d89a3a); }
   .composer .vs-input { background: var(--panel, #1b1b1b); box-shadow: 0 0 0 4px var(--bg, #000); }
   .composer .vs-scan circle.fill { fill: #13244a; } .composer .vs-scan circle.dash { fill: none; stroke: #3a5fa8; stroke-dasharray: 2 4; }
   .composer .vs-scan line { stroke: #3a6ad8; stroke-width: 1; }
   .composer .vs-scan text { fill: #7aa0e8; }
-  .composer .vs-scan circle.cut { fill: none; stroke: var(--amber, #e8a040); stroke-width: 2.5; }
-  .composer .vs-scan rect.here { fill: var(--peach, #e8b07a); }
-  .composer .vs-scan circle.mark { fill: #556; } .composer .vs-scan circle.mark.on { fill: var(--amber, #e8a040); }
-  .composer .vs-scan .mark-label { fill: var(--peach, #e8b07a); }
-  .composer .vs-scan .bracket { fill: none; stroke: var(--blue, #7ab0e8); stroke-width: 2.5; }
-  .composer .vs-bar { color: var(--peach, #e8b07a); }
+  .composer .vs-scan circle.cut { fill: none; stroke: var(--amber, #d89a3a); stroke-width: 2.5; }
+  .composer .vs-scan rect.here { fill: var(--peach, #d0a070); }
+  .composer .vs-scan circle.mark { fill: #556; } .composer .vs-scan circle.mark.on { fill: var(--amber, #d89a3a); }
+  .composer .vs-scan .mark-label { fill: var(--peach, #d0a070); }
+  .composer .vs-scan .bracket { fill: none; stroke: var(--blue, #6aa0d8); stroke-width: 2.5; }
+  .composer .vs-bar { color: var(--peach, #d0a070); }
   .composer .vs-bar.picked { background: #1c2a48; }
   .composer .vs-bar-track { background: #1c2340; }
-  .composer .vs-bar-fill { background: var(--amber, #e8a040); }
+  .composer .vs-bar-fill { background: var(--amber, #d89a3a); }
   .composer .vs-bar.off { color: #889; } .composer .vs-bar.off .vs-bar-fill { background: #556; }
-  .composer .vs-bar.warn .vs-bar-fill { background: var(--orange, #e8875a); } .composer .vs-bar.warn { color: var(--orange, #e8875a); }
+  .composer .vs-bar.warn .vs-bar-fill { background: var(--orange, #d8784a); } .composer .vs-bar.warn { color: var(--orange, #d8784a); }
   .composer .vs-bar.crit .vs-bar-fill { background: var(--crit, #e44); } .composer .vs-bar.crit { color: var(--crit, #e44); }
-  .composer .vs-bars.meters .vs-bar-fill { background: var(--blue, #7ab0e8); } .composer .vs-bars.meters .vs-bar { color: var(--blue, #7ab0e8); }
-  .composer .vs-bars.meters .vs-bar.warn .vs-bar-fill { background: var(--amber, #e8a040); } .composer .vs-bars.meters .vs-bar.warn { color: var(--amber, #e8a040); }
+  .composer .vs-bars.meters .vs-bar-fill { background: var(--blue, #6aa0d8); } .composer .vs-bars.meters .vs-bar { color: var(--blue, #6aa0d8); }
+  .composer .vs-bars.meters .vs-bar.warn .vs-bar-fill { background: var(--amber, #d89a3a); } .composer .vs-bars.meters .vs-bar.warn { color: var(--amber, #d89a3a); }
   .composer .vs-bars.meters .vs-bar.crit .vs-bar-fill { background: var(--crit, #e44); } .composer .vs-bars.meters .vs-bar.crit { color: var(--crit, #e44); }
   .composer .vs-scale span { border-left-color: #3a5fa8; color: #7aa0e8; } .composer .vs-scale span.warn { border-left-color: var(--crit, #e44); color: var(--crit, #e44); }
-  .composer .vs-tile { background: #12203d; color: var(--blue, #7ab0e8); }
+  .composer .vs-tile { background: #12203d; color: var(--blue, #6aa0d8); }
   .composer .vs-tile small { color: var(--fg, #eee); opacity: .8; }
-  .composer .vs-tile.warn { color: var(--amber, #e8a040); background: #2a1e08; }
+  .composer .vs-tile.warn { color: var(--amber, #d89a3a); background: #2a1e08; }
   .composer .vs-tile.crit { background: var(--crit, #e44); color: #000; } .composer .vs-tile.crit small { color: #000; }
-  .composer .vs-tile.example { background: #241a2c; color: var(--lav, #b48ab4); }
-  .composer .vs-tile.picked { outline: 3px solid var(--peach, #e8b07a); outline-offset: -3px; }
-  .composer .vs-table th { color: var(--tan, #c49a6c); font-weight: 600; }
+  .composer .vs-tile.example { background: #241a2c; color: var(--lav, #a88aa8); }
+  .composer .vs-tile.picked { outline: 3px solid var(--peach, #d0a070); outline-offset: -3px; }
+  .composer .vs-table th { color: var(--tan, #a89880); font-weight: 600; }
   .composer .vs-table tr.picked td { background: #1c2a48; }
-  .composer .vs-table td a { color: var(--peach, #e8b07a); }
-  .composer .vs-trace polyline { fill: none; stroke: var(--amber, #e8a040); stroke-width: 2.5; vector-effect: non-scaling-stroke; }
+  .composer .vs-table td a { color: var(--peach, #d0a070); }
+  .composer .vs-trace polyline { fill: none; stroke: var(--amber, #d89a3a); stroke-width: 2.5; vector-effect: non-scaling-stroke; }
   .composer .vs-range { color: #7aa0e8; }
-  .composer .vs-readout b { color: var(--amber, #e8a040); } .composer .vs-readout span { color: var(--blue, #7ab0e8); }
-  .composer .vs-fields dt, .composer .vs-picked dt { color: var(--tan, #c49a6c); }
+  .composer .vs-readout b { color: var(--amber, #d89a3a); } .composer .vs-readout span { color: var(--blue, #6aa0d8); }
+  .composer .vs-fields dt, .composer .vs-picked dt { color: var(--tan, #a89880); }
   .composer .vs-picked { background: var(--panel, #1b1b1b); }
-  .composer .vs-picked > b { color: var(--peach, #e8b07a); }
-  .composer a.vs-offer { background: color-mix(in srgb, var(--c, var(--amber, #e8a040)) 22%, #111); color: var(--c, var(--amber, #e8a040)); }
-  .composer .vs-typed { color: var(--amber, #e8a040); }
-  .composer a.vs-padkey, .composer span.vs-padkey { background: color-mix(in srgb, var(--peri, #8a8ae8) 30%, #111); color: var(--peri, #8a8ae8); }
-  .composer a.vs-padkey.erase { background: var(--tan, #c49a6c); color: #000; }
-  .composer .vs-padkey.set { background: var(--orange, #e8875a); color: #000; }
+  .composer .vs-picked > b { color: var(--peach, #d0a070); }
+  .composer a.vs-offer { background: color-mix(in srgb, var(--c, var(--amber, #d89a3a)) 22%, #111); color: var(--c, var(--amber, #d89a3a)); }
+  .composer .vs-typed { color: var(--amber, #d89a3a); }
+  .composer a.vs-padkey, .composer span.vs-padkey { background: color-mix(in srgb, var(--peri, #8890c8) 30%, #111); color: var(--peri, #8890c8); }
+  .composer a.vs-padkey.erase { background: var(--tan, #a89880); color: #000; }
+  .composer .vs-padkey.set { background: var(--orange, #d8784a); color: #000; }
   .composer a.cmp-pill { background: color-mix(in srgb, var(--c, #888) 22%, #111); color: var(--c, currentColor); }
   .composer a.cmp-pill.on { background: var(--c, #888); color: #000; }
-  .composer .cmp-ring .mid:not(a) circle { fill: var(--blue, #7ab0e8); }
-  .composer .cmp-ring .big path { fill: var(--blue, #7ab0e8); } .composer .cmp-ring .big.keep path { fill: var(--orange, #e8875a); }
+  .composer .cmp-ring .mid:not(a) circle { fill: var(--blue, #6aa0d8); }
+  .composer .cmp-ring .big path { fill: var(--blue, #6aa0d8); } .composer .cmp-ring .big.keep path { fill: var(--orange, #d8784a); }
   .composer .cmp-ring .big text { fill: #000; font-size: 15px; font-weight: 600; }
   .composer .cmp-ring .big:hover path, .composer .cmp-ring .big:focus-visible path { stroke: #fff; stroke-width: 2px; }
 }

@@ -2718,18 +2718,6 @@
   .cmp-softkey.erase {
     font-size: 1.4em;
   }
-  .cmp-keys > :nth-child(3n+1), .cmp-pad-l {
-    border-radius: 28px 0 0 28px;
-  }
-  .cmp-keys > :nth-child(3n) {
-    border-radius: 0 28px 28px 0;
-  }
-  .cmp-keys > :nth-child(3n+1) {
-    padding-left: 18px;
-  }
-  .vs-pad > .vs-padkey:nth-child(3n+1) {
-    border-radius: 22px 0 0 22px;
-  }
   .cmp-key.blank {
     visibility: hidden;
   }
@@ -2751,9 +2739,6 @@
     justify-content: center;
     font-weight: 600;
   }
-  .cmp-softkey.leave {
-    border-radius: 24px 0 0 24px;
-  }
   .cmp-do {
     display: contents;
   }
@@ -2774,9 +2759,6 @@
     margin: .25rem 0 0;
     font-size: .8rem;
     opacity: .8;
-  }
-  .cmp-softkey.keep {
-    border-radius: 0 24px 24px 0;
   }
   .cmp-side {
     position: relative;
@@ -2857,9 +2839,6 @@
     .cmp-soft > .cmp-do, .cmp-soft > .cmp-softkey.keep {
       display: none;
     }
-    .cmp-soft > .cmp-softkey.erase {
-      border-radius: 0 24px 24px 0;
-    }
     .cmp-keys > .cmp-key.group:not(.open) {
       display: none;
     }
@@ -2880,7 +2859,6 @@
     align-items: center;
     gap: 6px;
     padding: 0 14px 0 10px;
-    border-radius: 0 20px 20px 0;
   }
   .cmp-pill small {
     font-size: .65rem;
@@ -2914,16 +2892,6 @@
     top: 18px;
     bottom: 0;
     width: var(--elbow);
-    border-radius: 0 0 0 calc(var(--elbow) / 1.2);
-    pointer-events: none;
-  }
-  .vs::after {
-    content: "";
-    position: absolute;
-    left: var(--elbow);
-    top: 36px;
-    width: 18px;
-    height: 18px;
     pointer-events: none;
   }
   .vs > .vs-body, .vs > .vs-tray {
@@ -2942,7 +2910,6 @@
     align-items: center;
     min-height: 36px;
     padding: 0 14px 0 calc(var(--elbow) + 8px);
-    border-radius: 26px 0 0 0;
     font-size: 1.15rem;
   }
   .vs-sub {
@@ -3024,9 +2991,6 @@
     justify-content: center;
     padding: 0 10px;
     font-size: .85rem;
-  }
-  .vs-tab:last-child {
-    border-radius: 0 18px 18px 0;
   }
   .vs-body {
     flex: 1 1 auto;
@@ -3276,12 +3240,6 @@
     padding: 0 14px;
     white-space: nowrap;
   }
-  .vs-offer:first-child {
-    border-radius: 22px 0 0 22px;
-  }
-  .vs-offer:last-child {
-    border-radius: 0 22px 22px 0;
-  }
   .vs-offer small {
     opacity: .8;
   }
@@ -3337,7 +3295,6 @@
   .vs-padkey.set {
     grid-column: 4;
     grid-row: 2 / span 3;
-    border-radius: 0 24px 24px 0;
   }
   .vs-padkey.off {
     opacity: .35;
@@ -3401,31 +3358,31 @@
     color: #000;
   }
   .composer .cmp-said {
-    color: var(--blue, #7ab0e8);
+    color: var(--blue, #6aa0d8);
   }
   .composer .cmp-said.no {
     color: var(--crit, #e44);
   }
   .composer a.cmp-softkey.erase {
-    background: var(--tan, #c49a6c);
+    background: var(--tan, #a89880);
   }
   .composer .hue-0 {
-    --c: var(--peach, #e8b07a);
+    --c: var(--peach, #d0a070);
   }
   .composer .hue-1 {
-    --c: var(--blue, #7ab0e8);
+    --c: var(--blue, #6aa0d8);
   }
   .composer .hue-2 {
-    --c: var(--orange, #e8875a);
+    --c: var(--orange, #d8784a);
   }
   .composer .hue-3 {
-    --c: var(--peri, #8a8ae8);
+    --c: var(--peri, #8890c8);
   }
   .composer .hue-4 {
-    --c: var(--tan, #c49a6c);
+    --c: var(--tan, #a89880);
   }
   .composer .hue-5 {
-    --c: var(--amber, #e8a040);
+    --c: var(--amber, #d89a3a);
   }
   .composer .hue-6 {
     --c: #9cc;
@@ -3434,13 +3391,13 @@
     --c: #c9a;
   }
   .composer .hue-flow {
-    --c: var(--tan, #c49a6c);
+    --c: var(--tan, #a89880);
   }
   .composer .hue-time {
-    --c: var(--blue, #7ab0e8);
+    --c: var(--blue, #6aa0d8);
   }
   .composer .hue-my {
-    --c: var(--lav, #b48ab4);
+    --c: var(--lav, #a88aa8);
   }
   .composer .cmp-program {
     background: var(--panel, #1b1b1b);
@@ -3449,7 +3406,7 @@
     background: var(--panel, #1b1b1b);
   }
   .composer .cmp-name, .composer .cmp-part sup {
-    color: var(--lav, #b48ab4);
+    color: var(--lav, #a88aa8);
   }
   .composer a.cmp-part.cat {
     color: var(--c, currentColor);
@@ -3461,31 +3418,30 @@
     color: var(--c, currentColor);
   }
   .composer a.cmp-part.value {
-    color: var(--blue, #7ab0e8);
+    color: var(--blue, #6aa0d8);
   }
   .composer a.cmp-part.hole {
-    color: var(--orange, #e8875a);
+    color: var(--orange, #d8784a);
   }
   .composer a.cmp-part.label {
-    color: var(--tan, #c49a6c);
+    color: var(--tan, #a89880);
   }
   .composer .cmp-type-label {
-    background: var(--tan, #c49a6c);
+    background: var(--tan, #a89880);
     color: #000;
-    border-radius: 24px 0 0 24px;
   }
   .composer .cmp-type input[type=text] {
     background: var(--panel, #1b1b1b);
     color: var(--fg, #eee);
     border: 0;
-    border-bottom: 2px solid var(--tan, #c49a6c);
+    border-bottom: 2px solid var(--tan, #a89880);
   }
   .composer a.cmp-part.picked {
-    background: var(--c, var(--blue, #7ab0e8));
+    background: var(--c, var(--blue, #6aa0d8));
     color: #000;
   }
   .composer a.cmp-part.value.picked, .composer a.cmp-part.hole.picked {
-    background: var(--blue, #7ab0e8);
+    background: var(--blue, #6aa0d8);
   }
   .composer .cmp-part.bad {
     text-decoration-color: var(--crit, #e44);
@@ -3515,7 +3471,7 @@
     opacity: .6;
   }
   .composer .cmp-warn {
-    color: var(--warn, #e8a040);
+    color: var(--warn, #d89a3a);
   }
   .composer a.cmp-key {
     background: var(--c, #888);
@@ -3559,10 +3515,10 @@
     color: #000;
   }
   .composer a.cmp-key.more {
-    --c: var(--peri, #8a8ae8);
+    --c: var(--peri, #8890c8);
   }
   .composer .cmp-key.hue-value {
-    --c: var(--blue, #7ab0e8);
+    --c: var(--blue, #6aa0d8);
   }
   .composer .cmp-key.hue-value span {
     text-transform: none;
@@ -3599,37 +3555,37 @@
     stroke-width: 2px;
   }
   .composer a.cmp-softkey.leave {
-    background: var(--tan, #c49a6c);
+    background: var(--tan, #a89880);
   }
   .composer a.cmp-softkey.undo {
-    background: var(--peri, #8a8ae8);
+    background: var(--peri, #8890c8);
   }
   .composer .cmp-softkey.do {
-    background: var(--blue, #7ab0e8);
+    background: var(--blue, #6aa0d8);
     color: #000;
   }
   .composer .armed .cmp-softkey.do {
     background: var(--crit, #e44);
   }
   .composer a.cmp-softkey.keep {
-    background: var(--orange, #e8875a);
+    background: var(--orange, #d8784a);
   }
   .composer .vs-step {
-    background: var(--amber, #e8a040);
+    background: var(--amber, #d89a3a);
     color: #000;
   }
   .composer .vs-sub {
     color: var(--fg, #eee);
   }
   .composer .vs-rule {
-    background: var(--amber, #e8a040);
+    background: var(--amber, #d89a3a);
   }
   body.busy .composer .vs-rule {
-    background: repeating-linear-gradient(90deg, var(--amber, #e8a040) 0 36px, #000 36px 48px);
+    background: repeating-linear-gradient(90deg, var(--amber, #d89a3a) 0 36px, #000 36px 48px);
     background-size: 48px 100%;
   }
   .composer .vs-busy {
-    color: var(--amber, #e8a040);
+    color: var(--amber, #d89a3a);
   }
   .composer .vs-failed b {
     color: var(--crit, #e44);
@@ -3638,30 +3594,27 @@
     background: var(--crit, #e44);
   }
   .composer .vs.is-problem .vs-step, .composer .vs.is-problem::before {
-    background: var(--orange, #e8875a);
+    background: var(--orange, #d8784a);
   }
   .composer .vs-failed.problem b {
-    color: var(--orange, #e8875a);
+    color: var(--orange, #d8784a);
   }
   .composer .vs-note {
-    color: var(--tan, #c49a6c);
+    color: var(--tan, #a89880);
   }
   .composer a.vs-tab {
-    background: var(--tan, #c49a6c);
+    background: var(--tan, #a89880);
     @supports (color: color-mix(in lab, red, red)) {
-      background: color-mix(in srgb, var(--tan, #c49a6c) 30%, #111);
+      background: color-mix(in srgb, var(--tan, #a89880) 30%, #111);
     }
-    color: var(--tan, #c49a6c);
+    color: var(--tan, #a89880);
   }
   .composer a.vs-tab.on {
-    background: var(--amber, #e8a040);
+    background: var(--amber, #d89a3a);
     color: #000;
   }
   .composer .vs::before {
-    background: var(--amber, #e8a040);
-  }
-  .composer .vs::after {
-    background: radial-gradient(circle at 100% 100%, transparent 17.5px, var(--amber, #e8a040) 18px);
+    background: var(--amber, #d89a3a);
   }
   .composer .vs-input {
     background: var(--panel, #1b1b1b);
@@ -3684,28 +3637,28 @@
   }
   .composer .vs-scan circle.cut {
     fill: none;
-    stroke: var(--amber, #e8a040);
+    stroke: var(--amber, #d89a3a);
     stroke-width: 2.5;
   }
   .composer .vs-scan rect.here {
-    fill: var(--peach, #e8b07a);
+    fill: var(--peach, #d0a070);
   }
   .composer .vs-scan circle.mark {
     fill: #556;
   }
   .composer .vs-scan circle.mark.on {
-    fill: var(--amber, #e8a040);
+    fill: var(--amber, #d89a3a);
   }
   .composer .vs-scan .mark-label {
-    fill: var(--peach, #e8b07a);
+    fill: var(--peach, #d0a070);
   }
   .composer .vs-scan .bracket {
     fill: none;
-    stroke: var(--blue, #7ab0e8);
+    stroke: var(--blue, #6aa0d8);
     stroke-width: 2.5;
   }
   .composer .vs-bar {
-    color: var(--peach, #e8b07a);
+    color: var(--peach, #d0a070);
   }
   .composer .vs-bar.picked {
     background: #1c2a48;
@@ -3714,7 +3667,7 @@
     background: #1c2340;
   }
   .composer .vs-bar-fill {
-    background: var(--amber, #e8a040);
+    background: var(--amber, #d89a3a);
   }
   .composer .vs-bar.off {
     color: #889;
@@ -3723,10 +3676,10 @@
     background: #556;
   }
   .composer .vs-bar.warn .vs-bar-fill {
-    background: var(--orange, #e8875a);
+    background: var(--orange, #d8784a);
   }
   .composer .vs-bar.warn {
-    color: var(--orange, #e8875a);
+    color: var(--orange, #d8784a);
   }
   .composer .vs-bar.crit .vs-bar-fill {
     background: var(--crit, #e44);
@@ -3735,16 +3688,16 @@
     color: var(--crit, #e44);
   }
   .composer .vs-bars.meters .vs-bar-fill {
-    background: var(--blue, #7ab0e8);
+    background: var(--blue, #6aa0d8);
   }
   .composer .vs-bars.meters .vs-bar {
-    color: var(--blue, #7ab0e8);
+    color: var(--blue, #6aa0d8);
   }
   .composer .vs-bars.meters .vs-bar.warn .vs-bar-fill {
-    background: var(--amber, #e8a040);
+    background: var(--amber, #d89a3a);
   }
   .composer .vs-bars.meters .vs-bar.warn {
-    color: var(--amber, #e8a040);
+    color: var(--amber, #d89a3a);
   }
   .composer .vs-bars.meters .vs-bar.crit .vs-bar-fill {
     background: var(--crit, #e44);
@@ -3762,14 +3715,14 @@
   }
   .composer .vs-tile {
     background: #12203d;
-    color: var(--blue, #7ab0e8);
+    color: var(--blue, #6aa0d8);
   }
   .composer .vs-tile small {
     color: var(--fg, #eee);
     opacity: .8;
   }
   .composer .vs-tile.warn {
-    color: var(--amber, #e8a040);
+    color: var(--amber, #d89a3a);
     background: #2a1e08;
   }
   .composer .vs-tile.crit {
@@ -3781,25 +3734,25 @@
   }
   .composer .vs-tile.example {
     background: #241a2c;
-    color: var(--lav, #b48ab4);
+    color: var(--lav, #a88aa8);
   }
   .composer .vs-tile.picked {
-    outline: 3px solid var(--peach, #e8b07a);
+    outline: 3px solid var(--peach, #d0a070);
     outline-offset: -3px;
   }
   .composer .vs-table th {
-    color: var(--tan, #c49a6c);
+    color: var(--tan, #a89880);
     font-weight: 600;
   }
   .composer .vs-table tr.picked td {
     background: #1c2a48;
   }
   .composer .vs-table td a {
-    color: var(--peach, #e8b07a);
+    color: var(--peach, #d0a070);
   }
   .composer .vs-trace polyline {
     fill: none;
-    stroke: var(--amber, #e8a040);
+    stroke: var(--amber, #d89a3a);
     stroke-width: 2.5;
     vector-effect: non-scaling-stroke;
   }
@@ -3807,43 +3760,43 @@
     color: #7aa0e8;
   }
   .composer .vs-readout b {
-    color: var(--amber, #e8a040);
+    color: var(--amber, #d89a3a);
   }
   .composer .vs-readout span {
-    color: var(--blue, #7ab0e8);
+    color: var(--blue, #6aa0d8);
   }
   .composer .vs-fields dt, .composer .vs-picked dt {
-    color: var(--tan, #c49a6c);
+    color: var(--tan, #a89880);
   }
   .composer .vs-picked {
     background: var(--panel, #1b1b1b);
   }
   .composer .vs-picked > b {
-    color: var(--peach, #e8b07a);
+    color: var(--peach, #d0a070);
   }
   .composer a.vs-offer {
-    background: var(--c, var(--amber, #e8a040));
+    background: var(--c, var(--amber, #d89a3a));
     @supports (color: color-mix(in lab, red, red)) {
-      background: color-mix(in srgb, var(--c, var(--amber, #e8a040)) 22%, #111);
+      background: color-mix(in srgb, var(--c, var(--amber, #d89a3a)) 22%, #111);
     }
-    color: var(--c, var(--amber, #e8a040));
+    color: var(--c, var(--amber, #d89a3a));
   }
   .composer .vs-typed {
-    color: var(--amber, #e8a040);
+    color: var(--amber, #d89a3a);
   }
   .composer a.vs-padkey, .composer span.vs-padkey {
-    background: var(--peri, #8a8ae8);
+    background: var(--peri, #8890c8);
     @supports (color: color-mix(in lab, red, red)) {
-      background: color-mix(in srgb, var(--peri, #8a8ae8) 30%, #111);
+      background: color-mix(in srgb, var(--peri, #8890c8) 30%, #111);
     }
-    color: var(--peri, #8a8ae8);
+    color: var(--peri, #8890c8);
   }
   .composer a.vs-padkey.erase {
-    background: var(--tan, #c49a6c);
+    background: var(--tan, #a89880);
     color: #000;
   }
   .composer .vs-padkey.set {
-    background: var(--orange, #e8875a);
+    background: var(--orange, #d8784a);
     color: #000;
   }
   .composer a.cmp-pill {
@@ -3858,13 +3811,13 @@
     color: #000;
   }
   .composer .cmp-ring .mid:not(a) circle {
-    fill: var(--blue, #7ab0e8);
+    fill: var(--blue, #6aa0d8);
   }
   .composer .cmp-ring .big path {
-    fill: var(--blue, #7ab0e8);
+    fill: var(--blue, #6aa0d8);
   }
   .composer .cmp-ring .big.keep path {
-    fill: var(--orange, #e8875a);
+    fill: var(--orange, #d8784a);
   }
   .composer .cmp-ring .big text {
     fill: #000;

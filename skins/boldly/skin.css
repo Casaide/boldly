@@ -19,6 +19,8 @@
   /* The forward cut: how much each key's leading corner is chamfered, at 45°. */
   --cut: 10px; --cut-big: 22px;
   --font: "Barlow Condensed", "Arial Narrow", sans-serif; --prose-font: system-ui, sans-serif;
+  /* The composer's hues, from the palette. */
+  --peach: var(--sand); --tan: var(--sand); --orange: var(--terra); --blue: var(--slate); --peri: var(--teal); --lav: var(--rose);
   --prose: #EFE6DA; --dim: #8A7A6C; --faint: #5A4C42; --lit: #FFF8EE;
   --busy: var(--amber); --busy-bg: var(--amber); --busy-fg: var(--void);
   --bg: var(--void); --fg: var(--ivory); --muted: #A39282; --panel: var(--card); --line: var(--rule);
@@ -367,3 +369,10 @@ body.expanded #bay { clip-path: none; }
 .play-bank .bank-row > .act:last-child button:where(:not(.box)), .play-bank .bank-row .track:last-child { border-radius: 0; }
 }
 .borrowed { color: var(--amber); background: color-mix(in srgb, var(--amber) 14%, var(--void)); border-radius: 0; }
+
+/* The composer's keys cut like every other key here: the last of a row, the step bar and
+   the soft keys at the ends. */
+.composer .cmp-keys > :nth-child(3n), .composer .cmp-softkey.keep, .composer .cmp-pill { clip-path: polygon(0 0, calc(100% - var(--cut)) 0, 100% var(--cut), 100% 100%, 0 100%); }
+.composer .cmp-keys > :nth-child(3n+1), .composer .cmp-softkey.leave, .composer .vs-step { clip-path: polygon(var(--cut) 0, 100% 0, 100% 100%, 0 100%, 0 var(--cut)); }
+.composer .vs-tab:last-child, .composer .vs-offer:last-child, .composer .vs-padkey.set { clip-path: polygon(0 0, calc(100% - var(--cut)) 0, 100% var(--cut), 100% 100%, 0 100%); }
+.composer .vs-offer:first-child { clip-path: polygon(var(--cut) 0, 100% 0, 100% 100%, 0 100%, 0 var(--cut)); }
