@@ -7,14 +7,44 @@
   <img alt="status: experimental" src="https://img.shields.io/badge/status-experimental-555">
 </p>
 
-Boldly is a backend for interfaces that meet people where they are and keep growing as they're used. The goal is to let people use their computers productively, whatever their size, shape or format.
+<p align="center"><b>A backend for interfaces that meet people where they are.</b><br>
+Use your computers productively, whatever their size, shape or format.</p>
 
-Every action is out in the open: it opens into the smaller actions it's made of, you can try it before it changes anything, and any row of actions can be saved as a new one.
+## Hello, lamp
 
-[Subroutine](https://github.com/casaide/subroutine) plugins expose what your hardware and software can do (a media server, a machine, a website) as small typed actions. Boldly answers with data about them and draws nothing, so a phone, a TV, a speaker or four buttons each decide how it looks.
+Plugins expose what your hardware and software can do, through [Subroutine](https://github.com/casaide/subroutine). A plugin is any program that says what it can do, then answers one request at a time. [This one](examples/hello/lamp) is a pretend lamp in a few lines of shell:
+
+```sh
+#!/bin/sh
+if [ "$1" = manifest ]; then
+  echo 'name: "lamp", version: "0.1.0"
+verbs: "lamp.get":    {title: "Is the lamp on?", tier: "read", params: {}}
+verbs: "lamp.switch": {title: "Switch the lamp", tier: "act",  params: on: bool}'
+  exit
+fi
+# ...then read one request as JSON and answer it
+```
+
+Point Boldly at it:
+
+```sh
+go install github.com/casaide/boldly/cmd/boldly@main
+git clone https://github.com/casaide/boldly && cd boldly
+export SUBROUTINE_PLUGINS=examples/hello
+```
 
 <p align="center">
-  <img src="docs/how-it-works.svg" alt="Plugins expose what hardware and software can do through Subroutine; Boldly lists every action, opens one into its steps, tries it with its acts held back, runs it and saves a row as a new one; the interface on top is the host's, and isn't in this repo" width="900">
+  <img src="docs/demo-hello.svg" alt="A recorded terminal: boldly list lamp shows lamp.get (reads) and lamp.switch (acts); boldly try lamp.switch on true says it would switch the lamp, held back; boldly save Lamp on makes a new action lamp-on made of lamp.switch; boldly run lamp-on says done; boldly run lamp.get says the lamp is on" width="820">
+</p>
+
+Because the lamp says switching is an act, Boldly won't do it on a try: it tells you what would happen. Anything you can write as a row of actions can be saved as a new one, like "Lamp on", and every interface on Boldly offers it from then on.
+
+## One action, every device
+
+Boldly draws nothing. It answers with plain data (what there is, what it's made of, what it would do), so each device can show it in its own way. These are the [examples](examples/interfaces), all watering the same dry basil:
+
+<p align="center">
+  <img src="docs/devices.png" alt="The same plants on four devices: a phone listing Basil 22% wet with Water buttons; a four-button screen saying WOULD Water basil, OK do it; an e-ink panel with Basil inverted and 1 needs you; a speaker saying Basil is 22% wet, asking Shall I, hearing Yes and saying Done" width="900">
 </p>
 
 ## Why this exists
@@ -32,7 +62,7 @@ That needs a backend that can always answer four questions about anything you ca
 
 Who's asking, what they may do and when things run are the host's decisions. Boldly passes the caller to plugins that ask for one, keeps each caller's answers apart, and asks the host (`Host.Allow`) before a verb runs; it doesn't keep a list of people or roles of its own.
 
-## Try it
+## A closer look
 
 The example plugin is a few lines of shell that pretends to know how wet three plants are, and the example routine waters the dry ones:
 

@@ -23,6 +23,13 @@ type scene struct {
 }
 
 var scenes = []scene{
+	{"demo-hello", "hello, lamp", []string{
+		`boldly list lamp`,
+		`boldly try lamp.switch '{"on": true}'`,
+		`boldly save "Lamp on" 'lamp.switch on: true'`,
+		`boldly run lamp-on`,
+		`boldly run lamp.get`,
+	}},
 	{"demo-open", "what there is, and what it's made of", []string{
 		`boldly list plants`,
 		`boldly open water-dry`,
@@ -87,15 +94,20 @@ func main() {
 	build.Stderr = os.Stderr
 	must(build.Run())
 	for _, s := range scenes {
-		// every scene starts with dry basil and only the example routine
+		// every scene starts with dry basil and only the example routine (hello: just the lamp)
 		state, routines := filepath.Join(bin, "state-"+s.name), filepath.Join(bin, "routines-"+s.name)
 		must(os.MkdirAll(state, 0o755))
 		must(os.MkdirAll(routines, 0o755))
-		b, err := os.ReadFile("examples/routines/water-dry.cue")
-		must(err)
-		must(os.WriteFile(filepath.Join(routines, "water-dry.cue"), b, 0o644))
+		plugins := "examples/plugins"
+		if s.name == "demo-hello" {
+			plugins = "examples/hello" // the lamp on its own, as the README's first lines set it up
+		} else {
+			b, err := os.ReadFile("examples/routines/water-dry.cue")
+			must(err)
+			must(os.WriteFile(filepath.Join(routines, "water-dry.cue"), b, 0o644))
+		}
 		env := append(os.Environ(), "PATH="+bin+":"+os.Getenv("PATH"), "FORCE_COLOR=1", "TMPDIR="+state,
-			"SUBROUTINE_PLUGINS=examples/plugins", "BOLDLY_ROUTINES="+routines, "BOLDLY_LISTEN=127.0.0.1:8787")
+			"SUBROUTINE_PLUGINS="+plugins, "BOLDLY_ROUTINES="+routines, "BOLDLY_LISTEN=127.0.0.1:8787")
 		var srv *exec.Cmd
 		if serving[s.name] {
 			srv = exec.Command(filepath.Join(bin, "boldly"), "serve")
