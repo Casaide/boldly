@@ -7,7 +7,7 @@
   <img alt="status: experimental" src="https://img.shields.io/badge/status-experimental-555">
 </p>
 
-Boldly is an engine for interfaces where every action is out in the open: it opens into the smaller actions it's made of, you can try it before it changes anything, and any row of actions can be saved as a new one.
+Boldly is a backend for interfaces where every action is out in the open: it opens into the smaller actions it's made of, you can try it before it changes anything, and any row of actions can be saved as a new one.
 
 [Subroutine](https://github.com/casaide/subroutine) plugins expose what your hardware and software can do (a media server, a machine, a website) as small typed actions. Boldly answers with data about them and draws nothing, so a phone, a TV, a speaker or four buttons each decide how it looks.
 
@@ -19,7 +19,7 @@ Boldly is an engine for interfaces where every action is out in the open: it ope
 
 Most software hides what a button does behind the button, and the screens were designed months ago by someone guessing what you'd want. Now that Claude can write a plugin or a new routine in a minute, it seems odd to keep doing that. The bet is that an interface can be extended on the spot, by you or by an AI, if everything underneath is small, typed and visible: every capability is a plugin verb ("list the plants", "water the basil"), every bigger action is a routine of those verbs, and a routine you save is a verb the next routine can use.
 
-That needs an engine that can always answer four questions about anything you can press:
+That needs a backend that can always answer four questions about anything you can press:
 
 | Question | What Boldly does | Why |
 | :-- | :-- | :-- |
