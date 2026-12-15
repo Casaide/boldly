@@ -126,7 +126,7 @@ _keeps: list: {
 	remove: {call: "task.complete", with: id: "$entry.id"}
 }
 
-// The stations the film library brings: each step is a key on the station.
+// The routines the film library brings; place is a word for the host that shows them.
 routines: home: {
 	name:  "home"
 	title: "Home"

@@ -126,7 +126,7 @@ _keeps: list: {
 	remove: {call: "task.complete", with: id: "$entry.id"}
 }
 
-// The stations the machine brings.
+// The routines the machine brings. place is a word for the host that shows them.
 routines: machine: {
 	name:  "machine"
 	title: "Machine"

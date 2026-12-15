@@ -1,8 +1,8 @@
 // Package demo is four made-up sources as plugins: a film library ("films"), notes and
 // lists ("notes"), a machine to look after ("machine") and a phone's radio ("radio"). Nothing is real and nothing is
 // reached over a network; they keep their state in memory. They're what Boldly's own tests
-// run against, and what a newcomer sees with nothing else installed: the same contract,
-// entities and stations a real source brings, so the framework never depends on any one.
+// run against, and what -demo adds: the same contract, entities and routines a real
+// source brings, so the framework never depends on any one.
 package demo
 
 import (

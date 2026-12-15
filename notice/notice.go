@@ -16,7 +16,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/casaide/boldly/person"
+	"github.com/casaide/boldly/caller"
 	"github.com/casaide/boldly/plugin"
 )
 
@@ -63,10 +63,7 @@ func (b *Board) Plugin() plugin.Func {
 		if err := json.Unmarshal(stdin, &job); err != nil {
 			return nil, err
 		}
-		who := person.Owner.ID
-		if p, ok := person.From(ctx); ok {
-			who = p.ID
-		}
+		who := caller.ID(ctx)
 		switch job.Verb {
 		case "notice.tell":
 			if err := b.tell(who, job.Params); err != nil {

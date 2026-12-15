@@ -1,7 +1,7 @@
-// Package view is the small set of shapes every renderer draws: List, Card, Chart, Video,
-// Tasks and Document. Result maps any verb's result onto one of them, by what the verb and
-// its entity declare in their adapter's manifest, so a renderer (the htmx one at /ui, a
-// future native or wall one) knows these layouts and no domain.
+// Package view is what a result is, as data: a List, Card, Chart, Video, Tasks or Document.
+// Result maps any verb's result onto one of them, by what the verb and its entity declare in
+// their adapter's manifest, so whatever draws it knows these few kinds and no domain. How
+// each looks is up to the host.
 package view
 
 // Kind says which shape a View holds.

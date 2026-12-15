@@ -11,7 +11,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/casaide/boldly/person"
+	"github.com/casaide/boldly/caller"
 )
 
 const echo = `#!/bin/sh
@@ -49,7 +49,7 @@ func TestRun(t *testing.T) {
 func TestPerson(t *testing.T) {
 	r := runner(t)
 	os.WriteFile(filepath.Join(r.Dir, "mine"), []byte(strings.Replace(echo, `"version":"1",`, `"version":"1","person":true,`, 1)), 0o755)
-	ctx := person.With(context.Background(), person.Person{ID: "mum", Name: "Mum", Role: person.Member, Accounts: map[string]string{"mine": "u7", "echo": "x"}})
+	ctx := caller.With(context.Background(), caller.Caller{ID: "mum", Name: "Mum", Role: "member", Accounts: map[string]string{"mine": "u7", "echo": "x"}})
 	out, err := r.Run(ctx, "mine", "say", nil)
 	if err != nil {
 		t.Fatal(err)
@@ -75,10 +75,10 @@ esac
 `
 	os.WriteFile(filepath.Join(r.Dir, "car"), []byte(linker), 0o755)
 	l, err := r.Link(context.Background(), "car", "ana", "right")
-	if err != nil || l != (person.Link{ID: "u1", Name: "Ana", Token: "t1"}) {
+	if err != nil || l != (caller.Link{ID: "u1", Name: "Ana", Token: "t1"}) {
 		t.Fatalf("link = %+v, %v", l, err)
 	}
-	if _, err := r.Link(context.Background(), "car", "ana", "wrong"); !errors.Is(err, person.ErrLogin) {
+	if _, err := r.Link(context.Background(), "car", "ana", "wrong"); !errors.Is(err, caller.ErrLogin) {
 		t.Errorf("wrong password = %v", err)
 	}
 	if _, err := r.Link(context.Background(), "echo", "ana", "right"); !errors.Is(err, ErrUnknown) {

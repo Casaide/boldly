@@ -1,81 +1,118 @@
-// Command boldly serves Boldly: the stations, the composer and every routine, over the
-// plugins it finds. With nothing installed it runs on the demo plugins (a made-up film
-// library, notes, a machine and a phone's radio), so there is something to press.
+// Command boldly is Boldly without a screen: every action its plugins and routines offer,
+// opened into its steps, tried with the acts held back, run, and saved from a row of others.
+// It answers in JSON, on the command line or over HTTP, for whatever draws it.
 //
-//	go run ./cmd/boldly                         # the demo, at http://127.0.0.1:8787
-//	go run ./cmd/boldly -demo=false             # only your plugins
-//	go run ./cmd/boldly -skin skins/neon        # start everyone on another look
+//	boldly list                         every action
+//	boldly open NAME                    what an action is made of
+//	boldly try NAME ['{"arg": 1}']      run the reads, hold the acts back, say what they'd do
+//	boldly run NAME ['{"arg": 1}']      do it
+//	boldly save TITLE LINE              keep a row of actions as a new one
+//	boldly serve                        the same over HTTP, at -listen
 //
-// Plugins are executables in -plugins, the same folder the sub command reads, so a plugin
-// you write for one is in the other. Routines are .cue files in -routines.
+// Plugins are executables in -plugins, the folder sub reads too; routines are .cue files in
+// -routines, laid over the ones the plugins bring.
 package main
 
 import (
 	"cmp"
 	"context"
+	"encoding/json"
+	"errors"
 	"flag"
+	"fmt"
+	"io"
 	"log"
 	"net/http"
 	"os"
 	"os/signal"
 	"path/filepath"
 	"syscall"
-	"time"
 
 	"github.com/casaide/subroutine/std"
 
+	"github.com/casaide/boldly/act"
 	"github.com/casaide/boldly/adapter"
 	"github.com/casaide/boldly/demo"
-	"github.com/casaide/boldly/notice"
 	"github.com/casaide/boldly/plugin"
-	"github.com/casaide/boldly/ui"
 )
 
 func main() {
-	listen := flag.String("listen", cmp.Or(os.Getenv("BOLDLY_LISTEN"), "127.0.0.1:8787"), "address to serve on (or BOLDLY_LISTEN)")
-	plugins := flag.String("plugins", cmp.Or(os.Getenv("SUBROUTINE_PLUGINS"), home(".local/share/subroutine/plugins")), "folder of plugin executables, shared with sub (or SUBROUTINE_PLUGINS)")
-	routines := flag.String("routines", cmp.Or(os.Getenv("BOLDLY_ROUTINES"), home(".config/boldly/routines")), "folder of routine .cue files (or BOLDLY_ROUTINES)")
-	state := flag.String("state", cmp.Or(os.Getenv("BOLDLY_STATE"), home(".local/state/boldly")), `folder Boldly keeps its own data in: what sources last said, what routines remember; "" for memory only (or BOLDLY_STATE)`)
-	skin := flag.String("skin", cmp.Or(os.Getenv("BOLDLY_SKIN"), "boldly"), "theme everyone starts on: boldly, neon, phosphor, plain, or a folder with skin.css of your own; people choose their own in Settings (or BOLDLY_SKIN)")
-	withDemo := flag.Bool("demo", true, "include the demo plugins")
-	flag.Parse()
-
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
-	h, err := serve(ctx, config{plugins: *plugins, routines: *routines, state: *state, skin: *skin, demo: *withDemo})
+	if err := run(ctx, os.Args[1:], os.Stdout); err != nil {
+		fmt.Fprintln(os.Stderr, "boldly:", err)
+		os.Exit(1)
+	}
+}
+
+const usage = "usage: boldly [flags] list | open NAME | try NAME [ARGS] | run NAME [ARGS] | save TITLE LINE | serve"
+
+func run(ctx context.Context, args []string, out io.Writer) error {
+	fs := flag.NewFlagSet("boldly", flag.ContinueOnError)
+	plugins := fs.String("plugins", cmp.Or(os.Getenv("SUBROUTINE_PLUGINS"), home(".local/share/subroutine/plugins")), "folder of plugin executables, shared with sub (or SUBROUTINE_PLUGINS)")
+	routines := fs.String("routines", cmp.Or(os.Getenv("BOLDLY_ROUTINES"), home(".config/boldly/routines")), "folder of routine .cue files; save writes here (or BOLDLY_ROUTINES)")
+	listen := fs.String("listen", cmp.Or(os.Getenv("BOLDLY_LISTEN"), "127.0.0.1:8787"), "address serve answers on (or BOLDLY_LISTEN)")
+	withDemo := fs.Bool("demo", false, "add the demo plugins: a made-up film library, notes, a machine and a radio")
+	if err := fs.Parse(args); err != nil {
+		return err
+	}
+	rest := fs.Args()
+	if len(rest) == 0 {
+		return errors.New(usage)
+	}
+	e, err := engine(ctx, *plugins, *routines, *withDemo)
 	if err != nil {
-		log.Fatal(err)
+		return err
 	}
-	srv := &http.Server{Addr: *listen, Handler: h}
-	go func() {
-		<-ctx.Done()
-		c, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-		defer cancel()
-		srv.Shutdown(c)
-	}()
-	log.Printf("Boldly at http://%s", *listen)
-	if err := srv.ListenAndServe(); err != http.ErrServerClosed {
-		log.Fatal(err)
-	}
-}
-
-type config struct {
-	plugins, routines, state, skin string
-	demo                           bool
-}
-
-// serve builds Boldly over its plugins and starts its upkeep, which ends with ctx.
-func serve(ctx context.Context, c config) (http.Handler, error) {
-	for _, dir := range []string{c.plugins, c.routines} {
-		if err := os.MkdirAll(dir, 0o755); err != nil {
-			return nil, err
+	argsAt := func(i int) (map[string]any, error) {
+		if len(rest) <= i {
+			return nil, nil
 		}
+		var m map[string]any
+		return m, json.Unmarshal([]byte(rest[i]), &m)
 	}
-	runner := &plugin.Runner{Dir: c.plugins, Funcs: map[string]plugin.Func{}}
-	if c.demo {
-		d := demo.New()
-		d.SetAlert(true) // the machine has something to say, so the alert bar shows
-		for name, fn := range d.Plugins() {
+	var v any
+	switch cmd := rest[0]; {
+	case cmd == "list":
+		v, err = e.List()
+	case cmd == "open" && len(rest) == 2:
+		v, err = e.Open(rest[1])
+	case (cmd == "try" || cmd == "run") && len(rest) >= 2:
+		a, aerr := argsAt(2)
+		if aerr != nil {
+			return fmt.Errorf("args: %w", aerr)
+		}
+		if cmd == "try" {
+			v, err = e.Try(ctx, rest[1], a)
+		} else {
+			v, err = e.Run(ctx, rest[1], a)
+		}
+	case cmd == "save" && len(rest) == 3:
+		v, err = e.Save(rest[1], rest[2])
+	case cmd == "serve":
+		srv := &http.Server{Addr: *listen, Handler: handler(e)}
+		go func() { <-ctx.Done(); srv.Close() }()
+		log.Printf("boldly answering at http://%s/actions", *listen)
+		if err := srv.ListenAndServe(); !errors.Is(err, http.ErrServerClosed) {
+			return err
+		}
+		return nil
+	default:
+		return errors.New(usage)
+	}
+	if err != nil {
+		return err
+	}
+	enc := json.NewEncoder(out)
+	enc.SetIndent("", "  ")
+	return enc.Encode(v)
+}
+
+// engine is Boldly over the plugins in dir, Subroutine's own, and the demo's if asked.
+func engine(ctx context.Context, plugins, routines string, withDemo bool) (*act.Engine, error) {
+	runner := &plugin.Runner{Dir: plugins, Funcs: map[string]plugin.Func{}}
+	if withDemo {
+		for name, fn := range demo.New().Plugins() {
 			runner.Funcs[name] = fn
 		}
 	}
@@ -85,52 +122,82 @@ func serve(ctx context.Context, c config) (http.Handler, error) {
 	for name, fn := range std.Effects(std.Real()) {
 		runner.Funcs[name] = fn
 	}
-	board := &notice.Board{Dir: c.state}
-	runner.Funcs[notice.Name] = board.Plugin()
 	host, err := adapter.New(ctx, runner)
 	if err != nil {
 		return nil, err
 	}
-	if c.state != "" {
-		if err := host.KeepIn(c.state); err != nil {
-			return nil, err
-		}
-	}
-	u, err := ui.New(host, ui.Options{Skin: c.skin, Routines: []string{c.routines}, State: c.state})
-	if err != nil {
-		return nil, err
-	}
-	go u.Schedule(ctx, 15*time.Second) // routines that start by themselves
-	go upkeep(ctx, host)
-	return u, nil
+	return &act.Engine{Host: host, Dirs: []string{routines}}, nil
 }
 
-// upkeep asks every 30 s which sources answer and reads the pick sources again, and keeps
-// the last answers; once more as ctx ends.
-func upkeep(ctx context.Context, host *adapter.Host) {
-	for {
-		c, cancel := context.WithTimeout(ctx, 10*time.Second)
-		host.Check(c)
-		if err := host.Refresh(c); err != nil {
-			log.Printf("refresh: %v", err)
+// handler answers the same as the command line, in JSON:
+//
+//	GET  /actions              list
+//	GET  /actions/NAME         open
+//	POST /actions/NAME/try     try, with the args as the body
+//	POST /actions/NAME/run     run, with the args as the body
+//	POST /actions              save, the body {"title": …, "line": …}
+func handler(e *act.Engine) http.Handler {
+	mux := http.NewServeMux()
+	reply := func(w http.ResponseWriter, v any, err error) {
+		w.Header().Set("Content-Type", "application/json")
+		if err != nil {
+			code := http.StatusUnprocessableEntity
+			if errors.Is(err, act.ErrUnknown) {
+				code = http.StatusNotFound
+			}
+			w.WriteHeader(code)
+			v = map[string]string{"error": err.Error()}
 		}
-		cancel()
-		if err := host.Save(); err != nil {
-			log.Printf("state: %v", err)
+		json.NewEncoder(w).Encode(v)
+	}
+	body := func(r *http.Request, v any) error {
+		b, err := io.ReadAll(io.LimitReader(r.Body, 1<<20))
+		if err != nil || len(b) == 0 {
+			return err
 		}
-		select {
-		case <-ctx.Done():
-			host.Save()
+		return json.Unmarshal(b, v)
+	}
+	mux.HandleFunc("GET /actions", func(w http.ResponseWriter, r *http.Request) {
+		v, err := e.List()
+		reply(w, v, err)
+	})
+	mux.HandleFunc("GET /actions/{name}", func(w http.ResponseWriter, r *http.Request) {
+		v, err := e.Open(r.PathValue("name"))
+		reply(w, v, err)
+	})
+	mux.HandleFunc("POST /actions/{name}/{how}", func(w http.ResponseWriter, r *http.Request) {
+		var args map[string]any
+		if err := body(r, &args); err != nil {
+			reply(w, nil, err)
 			return
-		case <-time.After(30 * time.Second):
 		}
-	}
+		switch r.PathValue("how") {
+		case "try":
+			v, err := e.Try(r.Context(), r.PathValue("name"), args)
+			reply(w, v, err)
+		case "run":
+			v, err := e.Run(r.Context(), r.PathValue("name"), args)
+			reply(w, map[string]any{"result": v}, err)
+		default:
+			http.NotFound(w, r)
+		}
+	})
+	mux.HandleFunc("POST /actions", func(w http.ResponseWriter, r *http.Request) {
+		var s struct{ Title, Line string }
+		if err := body(r, &s); err != nil {
+			reply(w, nil, err)
+			return
+		}
+		v, err := e.Save(s.Title, s.Line)
+		reply(w, v, err)
+	})
+	return mux
 }
 
-func home(rel string) string {
+func home(p string) string {
 	h, err := os.UserHomeDir()
 	if err != nil {
-		return ""
+		return p
 	}
-	return filepath.Join(h, rel)
+	return filepath.Join(h, p)
 }

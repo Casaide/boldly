@@ -1,94 +1,70 @@
 package main
 
 import (
+	"bytes"
 	"context"
+	"encoding/json"
 	"io"
-	"net/http"
 	"net/http/httptest"
-	"net/url"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
 )
 
-// With nothing installed, Boldly opens on the demo's stations; a plugin dropped in the
-// folder joins them.
-func TestServe(t *testing.T) {
-	dir := t.TempDir()
-	plugins := filepath.Join(dir, "plugins")
-	os.MkdirAll(plugins, 0o755)
-	os.WriteFile(filepath.Join(plugins, "hello"), []byte(`#!/bin/sh
-if [ "$1" = manifest ]; then echo '{"name":"hello","version":"0.1.0","verbs":{"hello.say":{"title":"Say hello","tier":"read","params":{}}}}'; exit 0; fi
-cat >/dev/null; echo '{"said":"hello"}'
-`), 0o755)
-	ctx, cancel := context.WithCancel(context.Background())
-	defer cancel()
-	h, err := serve(ctx, config{plugins: plugins, routines: filepath.Join(dir, "routines"), state: filepath.Join(dir, "state"), demo: true})
-	if err != nil {
-		t.Fatal(err)
-	}
-	srv := httptest.NewServer(h)
-	defer srv.Close()
-	get := func(path string) string {
+// The README's example, on the command line: list, open, try, run, and save a new action.
+func TestPlantsExample(t *testing.T) {
+	t.Setenv("TMPDIR", t.TempDir())
+	routines := t.TempDir()
+	b, _ := os.ReadFile("../../examples/routines/water-dry.cue")
+	os.WriteFile(filepath.Join(routines, "water-dry.cue"), b, 0o644)
+	cmd := func(args ...string) string {
 		t.Helper()
-		res, err := srv.Client().Get(srv.URL + path)
-		if err != nil {
-			t.Fatal(err)
+		var out bytes.Buffer
+		if err := run(context.Background(), append([]string{"-plugins", "../../examples/plugins", "-routines", routines}, args...), &out); err != nil {
+			t.Fatalf("%v: %v", args, err)
 		}
-		defer res.Body.Close()
-		b, _ := io.ReadAll(res.Body)
-		return string(b)
+		return out.String()
 	}
-	if home := get("/home"); !strings.Contains(home, ">Films<") || !strings.Contains(home, ">Machine<") {
-		t.Errorf("the demo's stations aren't there")
+	if l := cmd("list"); !strings.Contains(l, `"plant.water"`) || !strings.Contains(l, `"water-dry"`) {
+		t.Fatalf("list: %s", l)
 	}
-	if adapters := get("/routines/adapters"); !strings.Contains(adapters, "hello.say") || !strings.Contains(adapters, "radio.scan") {
-		t.Errorf("adapters: the plugin or the demo is missing")
+	if o := cmd("open", "water-dry"); !strings.Contains(o, `"plant.water"`) || !strings.Contains(o, `"says"`) {
+		t.Fatalf("open: %s", o)
+	}
+	if tr := cmd("try", "water-dry"); !strings.Contains(tr, `"held"`) || !strings.Contains(tr, `"basil"`) {
+		t.Fatalf("try: %s", tr)
+	}
+	cmd("run", "water-dry")
+	if tr := cmd("try", "water-dry"); strings.Contains(tr, `"held"`) {
+		t.Fatalf("the basil is still dry: %s", tr)
+	}
+	var o struct{ Says string }
+	json.Unmarshal([]byte(cmd("open", "water-dry")), &o)
+	if s := cmd("save", "Water again", o.Says); !strings.Contains(s, `"water-again"`) {
+		t.Fatalf("save: %s", s)
 	}
 }
 
-// The README's example: the plants plugin brings its station, and watering the dry one
-// changes what the station says.
-func TestPlantsExample(t *testing.T) {
-	t.Setenv("TMPDIR", t.TempDir())
-	ctx, cancel := context.WithCancel(context.Background())
-	defer cancel()
-	dir := t.TempDir()
-	h, err := serve(ctx, config{plugins: "../../examples/plugins", routines: filepath.Join(dir, "routines")})
+// Over HTTP the same answers come back, and an unknown action is a 404.
+func TestServe(t *testing.T) {
+	e, err := engine(context.Background(), t.TempDir(), t.TempDir(), true)
 	if err != nil {
 		t.Fatal(err)
 	}
-	srv := httptest.NewServer(h)
+	srv := httptest.NewServer(handler(e))
 	defer srv.Close()
-	get := func(path string) string {
-		t.Helper()
-		res, err := srv.Client().Get(srv.URL + path)
-		if err != nil {
-			t.Fatal(err)
-		}
-		defer res.Body.Close()
-		b, _ := io.ReadAll(res.Body)
-		return string(b)
+	res, _ := srv.Client().Get(srv.URL + "/actions")
+	b, _ := io.ReadAll(res.Body)
+	if !strings.Contains(string(b), `"radio.scan"`) || !strings.Contains(string(b), `"machine"`) {
+		t.Errorf("the demo's actions aren't there: %.200s", b)
 	}
-	page := get("/plants")
-	for _, want := range []string{"Basil", "22% wet", "1 needs a look", `hx-post="/act/plant.water"`} {
-		if !strings.Contains(page, want) {
-			t.Errorf("plants station: missing %q", want)
-		}
+	if res, _ := srv.Client().Get(srv.URL + "/actions/nothing"); res.StatusCode != 404 {
+		t.Errorf("unknown action: %s", res.Status)
 	}
-	req, _ := http.NewRequest("POST", srv.URL+"/act/plant.water", strings.NewReader(url.Values{"params": {`{"id":"basil"}`}, "back": {"/plants"}}.Encode()))
-	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
-	req.Header.Set("HX-Request", "true") // presses only come from the page
-	res, err := srv.Client().Do(req)
-	if err != nil {
-		t.Fatal(err)
-	}
-	res.Body.Close()
-	if res.StatusCode != 200 {
-		t.Fatalf("water: %s", res.Status)
-	}
-	if page := get("/plants"); !strings.Contains(page, "90% wet") || strings.Contains(page, "needs a look") {
-		t.Errorf("watering the basil didn't show")
+	res, _ = srv.Client().Post(srv.URL+"/actions/media.scan/try", "application/json", nil)
+	b, _ = io.ReadAll(res.Body)
+	if !strings.Contains(string(b), `"held"`) {
+		t.Errorf("try held nothing: %s", b)
 	}
 }

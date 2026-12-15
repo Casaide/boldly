@@ -25,7 +25,7 @@ import (
 
 	sub "github.com/casaide/subroutine/plugin"
 
-	"github.com/casaide/boldly/person"
+	"github.com/casaide/boldly/caller"
 
 	"cuelang.org/go/cue"
 	"cuelang.org/go/cue/cuecontext"
@@ -224,8 +224,8 @@ func (r *Runner) Run(ctx context.Context, name, verb string, params any) (json.R
 		params = map[string]any{}
 	}
 	j := map[string]any{"verb": verb, "params": params}
-	if p, ok := person.From(ctx); ok && m.Person {
-		j["person"] = map[string]any{"id": p.ID, "name": p.Name, "role": p.Role, "account": p.Account(name)}
+	if c, ok := caller.From(ctx); ok && m.Person {
+		j["person"] = map[string]any{"id": c.ID, "name": c.Name, "role": c.Role, "account": c.Account(name)}
 	}
 	job, err := json.Marshal(j)
 	if err != nil {
@@ -245,26 +245,26 @@ func (r *Runner) Run(ctx context.Context, name, verb string, params any) (json.R
 // and a token: the job {"verb": "link", "params": {"username", "password"}} on stdin, never
 // in arguments or the environment; it answers {"id", "name", "token"}, or fails for a
 // login it does not accept.
-func (r *Runner) Link(ctx context.Context, name, username, password string) (person.Link, error) {
+func (r *Runner) Link(ctx context.Context, name, username, password string) (caller.Link, error) {
 	m, err := r.Manifest(ctx, name)
 	if err != nil {
-		return person.Link{}, err
+		return caller.Link{}, err
 	}
 	if !m.Links {
-		return person.Link{}, fmt.Errorf("plugin %s links no accounts: %w", name, ErrUnknown)
+		return caller.Link{}, fmt.Errorf("plugin %s links no accounts: %w", name, ErrUnknown)
 	}
 	job, err := json.Marshal(map[string]any{"verb": "link", "params": map[string]string{"username": username, "password": password}})
 	if err != nil {
-		return person.Link{}, err
+		return caller.Link{}, err
 	}
 	out, err := r.exec(ctx, name, job)
 	clear(job)
 	if err != nil {
-		return person.Link{}, person.ErrLogin
+		return caller.Link{}, caller.ErrLogin
 	}
-	var l person.Link
+	var l caller.Link
 	if err := json.Unmarshal(out, &l); err != nil || l.ID == "" || l.Token == "" {
-		return person.Link{}, fmt.Errorf("plugin %s: unexpected answer to the login", name)
+		return caller.Link{}, fmt.Errorf("plugin %s: unexpected answer to the login", name)
 	}
 	return l, nil
 }
