@@ -5,6 +5,7 @@ go 1.26.0
 require (
 	cuelang.org/go v0.18.0
 	github.com/casaide/subroutine v0.0.0-20261215180634-5e3ef99c0e5f
+	golang.org/x/image v0.49.0
 )
 
 require (
@@ -17,6 +18,6 @@ require (
 	github.com/protocolbuffers/txtpbfmt v0.0.0-20261013103202-7c8a61a7a736 // indirect
 	go.yaml.in/yaml/v3 v3.0.6 // indirect
 	golang.org/x/net v0.63.0 // indirect
-	golang.org/x/text v0.44.0 // indirect
+	golang.org/x/text v0.45.0 // indirect
 	google.golang.org/protobuf v1.36.12 // indirect
 )
