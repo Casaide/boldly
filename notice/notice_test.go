@@ -8,7 +8,7 @@ import (
 
 	"github.com/casaide/subroutine/routine"
 
-	"github.com/casaide/boldly/person"
+	"github.com/casaide/boldly/caller"
 )
 
 func call(t *testing.T, b *Board, ctx context.Context, verb string, params any) map[string]any {
@@ -29,8 +29,8 @@ func TestTellListClear(t *testing.T) {
 	dir := t.TempDir()
 	now := time.Date(2026, 12, 12, 16, 0, 0, 0, time.UTC)
 	b := &Board{Dir: dir, Now: func() time.Time { return now }}
-	ana := person.With(context.Background(), person.Person{ID: "ana"})
-	mum := person.With(context.Background(), person.Person{ID: "mum"})
+	ana := caller.With(context.Background(), caller.Caller{ID: "ana"})
+	mum := caller.With(context.Background(), caller.Caller{ID: "mum"})
 	call(t, b, ana, "notice.tell", map[string]any{"title": "Disks over 90 % full", "text": "Films"})
 	now = now.Add(time.Minute)
 	call(t, b, ana, "notice.tell", map[string]any{"title": "Services stopped", "text": "silverbullet"})

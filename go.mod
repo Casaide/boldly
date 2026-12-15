@@ -4,9 +4,7 @@ go 1.26.0
 
 require (
 	cuelang.org/go v0.18.0
-	github.com/casaide/subroutine v0.0.0-20261215084655-cbb8a05c8a6e
-	github.com/yuin/goldmark v1.8.7
-	rsc.io/qr v0.2.0
+	github.com/casaide/subroutine v0.0.0-20261215180634-5e3ef99c0e5f
 )
 
 require (

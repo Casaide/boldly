@@ -1,0 +1,314 @@
+// Package act is the power behind an interface where every action is visible: which actions
+// there are, what each is made of, what it would do before it does it, and how a row of them
+// is saved as a new one. It answers with data. Drawing it is the host's job, in whatever way
+// suits its screen, its speaker or its terminal.
+package act
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"maps"
+	"os"
+	"path/filepath"
+	"slices"
+	"strings"
+
+	"github.com/casaide/subroutine/compose"
+	"github.com/casaide/subroutine/routine"
+	"github.com/casaide/subroutine/syntax"
+
+	"github.com/casaide/boldly/adapter"
+)
+
+// Engine answers for every action its host's adapters and routine folders offer.
+type Engine struct {
+	Host *adapter.Host
+	// Dirs are folders of routine files, laid over what the adapters bring: a file named
+	// like a brought routine takes its place, and a later folder's over an earlier one's.
+	// Save writes to the first.
+	Dirs []string
+}
+
+// Action is one thing that can be done: a plugin's verb, or a routine of other actions.
+type Action struct {
+	Name  string `json:"name"`
+	Title string `json:"title"`
+	// Kind is "verb" or "routine".
+	Kind string `json:"kind"`
+	// Tier is "read" for an action that only looks, "act" for one that changes something.
+	// A routine acts if any step inside it does.
+	Tier string `json:"tier"`
+	// Source is the adapter that answers a verb.
+	Source string `json:"source,omitempty"`
+	// Place and Role are the routine's or verb's own words for the host (see Subroutine).
+	Place  string   `json:"place,omitempty"`
+	Role   string   `json:"role,omitempty"`
+	Params []string `json:"params,omitempty"`
+}
+
+// Opened is an action and what it is made of.
+type Opened struct {
+	Action
+	// Says is a routine as one line, the way sub prints it and reads it back.
+	Says string `json:"says,omitempty"`
+	// Steps are a routine's steps in their stored form; a step that runs another routine
+	// opens with Open in turn, down to plugin verbs.
+	Steps []any `json:"steps,omitempty"`
+	// Runs are the actions the steps call or run, in order, each once.
+	Runs []string `json:"runs,omitempty"`
+}
+
+// Trial is what an action did with its acts held back: the reads ran for real, the acts
+// only say what they would have done.
+type Trial struct {
+	Result any    `json:"result,omitempty"`
+	Steps  []Seen `json:"steps,omitempty"`
+	Held   []Held `json:"held,omitempty"`
+	Error  string `json:"error,omitempty"`
+}
+
+// Seen is one step as it ran.
+type Seen struct {
+	Path  string         `json:"path"`
+	Verb  string         `json:"verb,omitempty"`
+	With  map[string]any `json:"with,omitempty"`
+	Value any            `json:"value,omitempty"`
+	Error string         `json:"error,omitempty"`
+}
+
+// Held is an act that was not done, and what it would have been done with.
+type Held struct {
+	Verb   string         `json:"verb"`
+	Title  string         `json:"title"`
+	Params map[string]any `json:"params"`
+}
+
+// ErrUnknown is an action no adapter or routine here offers.
+var ErrUnknown = errors.New("no such action")
+
+// Routines loads every routine the engine sees: what the adapters bring, with the folders
+// over it. A routine that can't load is left out, and said in the error, which is nil when
+// they all loaded.
+func (e *Engine) Routines() (*routine.Set, error) {
+	cat := e.Host.Catalog()
+	srcs := map[string][]byte{}
+	for p, b := range cat.Brought() {
+		srcs[filepath.Base(p)] = b
+	}
+	for _, dir := range e.Dirs {
+		files, err := filepath.Glob(filepath.Join(dir, "*.cue"))
+		if err != nil {
+			return nil, err
+		}
+		for _, f := range files {
+			b, err := os.ReadFile(f)
+			if err != nil {
+				return nil, err
+			}
+			srcs[filepath.Base(f)] = b
+		}
+	}
+	set, failed := cat.LoadEach(srcs)
+	var errs []error
+	for _, f := range failed {
+		if !errors.Is(f, routine.ErrNoAdapter) {
+			errs = append(errs, f)
+		}
+	}
+	return set, errors.Join(errs...)
+}
+
+// List is every action: the verbs, then the routines, each by name.
+func (e *Engine) List() ([]Action, error) {
+	cat := e.Host.Catalog()
+	var out []Action
+	verbs := cat.Verbs()
+	slices.Sort(verbs)
+	for _, id := range verbs {
+		out = append(out, e.verb(cat, id))
+	}
+	set, err := e.Routines()
+	if set == nil {
+		return out, err
+	}
+	rs := set.All()
+	slices.SortFunc(rs, func(a, b *routine.Routine) int { return strings.Compare(a.Name, b.Name) })
+	for _, r := range rs {
+		out = append(out, e.routine(cat, set, r))
+	}
+	return out, err
+}
+
+// Open is an action and what it is made of.
+func (e *Engine) Open(name string) (Opened, error) {
+	cat := e.Host.Catalog()
+	if _, ok := cat.Verb(name); ok {
+		return Opened{Action: e.verb(cat, name)}, nil
+	}
+	set, _ := e.Routines()
+	r := get(set, name)
+	if r == nil {
+		return Opened{}, fmt.Errorf("%s: %w", name, ErrUnknown)
+	}
+	d := compose.Draft{Title: r.Title, Every: r.EveryText(), On: r.On, Item: r.Item, Steps: r.Steps(), Params: r.ParamNames()}
+	return Opened{Action: e.routine(cat, set, r), Says: syntax.String(cat, d), Steps: r.Steps(), Runs: runs(r.Steps())}, nil
+}
+
+// Try runs an action with its acts held back.
+func (e *Engine) Try(ctx context.Context, name string, args map[string]any) (Trial, error) {
+	cat := e.Host.Catalog()
+	h := &holder{host: e.Host}
+	if vb, ok := cat.Verb(name); ok {
+		v, err := h.Call(ctx, name, args)
+		t := Trial{Result: v, Held: h.held}
+		if vb.Tier == "act" {
+			t.Result = nil
+		}
+		if err != nil {
+			t.Error = err.Error()
+		}
+		return t, nil
+	}
+	set, _ := e.Routines()
+	r := get(set, name)
+	if r == nil {
+		return Trial{}, fmt.Errorf("%s: %w", name, ErrUnknown)
+	}
+	var t Trial
+	watch := routine.WithWatch(ctx, func(x routine.Seen) {
+		s := Seen{Path: x.Path, Verb: x.Verb, With: x.With, Value: x.Value}
+		if x.Err != nil {
+			s.Error = x.Err.Error()
+		}
+		t.Steps = append(t.Steps, s)
+	})
+	v, err := r.Give(watch, args, h)
+	t.Result, t.Held = v, h.held
+	if err != nil {
+		t.Error = err.Error()
+	}
+	return t, nil
+}
+
+// Run does an action for real and gives its result.
+func (e *Engine) Run(ctx context.Context, name string, args map[string]any) (any, error) {
+	if _, ok := e.Host.Catalog().Verb(name); ok {
+		return e.Host.Call(ctx, name, args)
+	}
+	set, _ := e.Routines()
+	r := get(set, name)
+	if r == nil {
+		return nil, fmt.Errorf("%s: %w", name, ErrUnknown)
+	}
+	return r.Give(ctx, args, e.Host)
+}
+
+// Save keeps a row of actions, written as one line ("volume.list > list.where …"), as a new
+// routine called title, once it checks: the next row can use it like any other action.
+func (e *Engine) Save(title, line string) (Opened, error) {
+	if len(e.Dirs) == 0 {
+		return Opened{}, errors.New("no folder to save routines in")
+	}
+	cat := e.Host.Catalog()
+	d, _, diags := syntax.Parse(cat, line)
+	if len(diags) > 0 {
+		return Opened{}, fmt.Errorf("%s", diags)
+	}
+	d.Title = title
+	src := d.Source()
+	if _, err := cat.Load(src); err != nil {
+		return Opened{}, err
+	}
+	if err := os.MkdirAll(e.Dirs[0], 0o755); err != nil {
+		return Opened{}, err
+	}
+	if err := os.WriteFile(filepath.Join(e.Dirs[0], d.Name()+".cue"), src, 0o644); err != nil {
+		return Opened{}, err
+	}
+	return e.Open(d.Name())
+}
+
+func (e *Engine) verb(cat *routine.Catalog, id string) Action {
+	vb, _ := cat.Verb(id)
+	a := Action{Name: id, Title: vb.Title, Kind: "verb", Tier: vb.Tier, Source: e.Host.Source(id), Role: vb.Role}
+	for _, p := range cat.Params(id) {
+		a.Params = append(a.Params, p.Name)
+	}
+	return a
+}
+
+func (e *Engine) routine(cat *routine.Catalog, set *routine.Set, r *routine.Routine) Action {
+	return Action{Name: r.Name, Title: r.Title, Kind: "routine", Tier: tier(cat, set, r.Steps(), map[string]bool{r.Name: true}), Place: r.Place, Role: r.Role, Params: r.ParamNames()}
+}
+
+// tier is "act" when any step, or any routine a step runs, acts.
+func tier(cat *routine.Catalog, set *routine.Set, steps []any, seen map[string]bool) string {
+	for _, name := range runs(steps) {
+		if vb, ok := cat.Verb(name); ok {
+			if vb.Tier == "act" {
+				return "act"
+			}
+			continue
+		}
+		if r := get(set, name); r != nil && !seen[name] {
+			seen[name] = true
+			if tier(cat, set, r.Steps(), seen) == "act" {
+				return "act"
+			}
+		}
+	}
+	return "read"
+}
+
+// runs is every verb called and routine run in steps, in order, each once.
+func runs(steps []any) []string {
+	var out []string
+	var walk func(v any)
+	walk = func(v any) {
+		switch x := v.(type) {
+		case []any:
+			for _, s := range x {
+				walk(s)
+			}
+		case map[string]any:
+			for _, k := range []string{"call", "run"} {
+				if s, ok := x[k].(string); ok && !slices.Contains(out, s) {
+					out = append(out, s)
+				}
+			}
+			for _, k := range slices.Sorted(maps.Keys(x)) {
+				if k != "call" && k != "run" && k != "with" {
+					walk(x[k])
+				}
+			}
+		}
+	}
+	walk(steps)
+	return out
+}
+
+func get(set *routine.Set, name string) *routine.Routine {
+	if set == nil {
+		return nil
+	}
+	return set.Get(strings.TrimPrefix(name, "my."))
+}
+
+// holder calls reads through the host and keeps acts back, saying what they'd have been.
+type holder struct {
+	host *adapter.Host
+	held []Held
+}
+
+func (h *holder) Call(ctx context.Context, verb string, params map[string]any) (any, error) {
+	vb, ok := h.host.Catalog().Verb(verb)
+	if !ok {
+		return nil, fmt.Errorf("%s: %w", verb, ErrUnknown)
+	}
+	if vb.Tier == "act" || verb == "time.wait" {
+		h.held = append(h.held, Held{Verb: verb, Title: vb.Title, Params: params})
+		return map[string]any{"would": true, "verb": verb, "params": params}, nil
+	}
+	return h.host.Call(ctx, verb, params)
+}

@@ -9,8 +9,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/casaide/boldly/caller"
 	"github.com/casaide/boldly/demo"
-	"github.com/casaide/boldly/person"
 	"github.com/casaide/boldly/plugin"
 )
 
@@ -158,8 +158,8 @@ func TestLastAnswersSurviveRestart(t *testing.T) {
 // get it.
 func TestLastAnswersArePerPerson(t *testing.T) {
 	h, d, _ := build(t)
-	ana := person.With(context.Background(), person.Person{ID: "ana", Name: "Ana", Role: person.Admin})
-	sam := person.With(context.Background(), person.Person{ID: "sam", Name: "Sam", Role: person.Admin})
+	ana := caller.With(context.Background(), caller.Caller{ID: "ana", Name: "Ana"})
+	sam := caller.With(context.Background(), caller.Caller{ID: "sam", Name: "Sam"})
 	if _, err := h.Call(ana, "media.list", films); err != nil {
 		t.Fatal(err)
 	}

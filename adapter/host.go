@@ -9,7 +9,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/casaide/boldly/person"
+	"github.com/casaide/boldly/caller"
 
 	"github.com/casaide/subroutine/routine"
 
@@ -34,6 +34,10 @@ type Host struct {
 
 	// Problems says which plugins were left out, and why.
 	Problems []string
+
+	// Allow is the host's say on who may call a verb, given the role the verb's manifest
+	// names ("" when it names none). Set it before the Host is used; nil lets anyone.
+	Allow func(ctx context.Context, role string) bool
 }
 
 // newCatalog is routine.NewCatalog; tests count the builds.
@@ -108,10 +112,10 @@ func (h *Host) Refresh(ctx context.Context) error {
 
 // Link trades a person's login in source for their own account there, by whichever adapter
 // declares the account. It keeps nothing; the caller stores the link.
-func (h *Host) Link(ctx context.Context, source, username, password string) (person.Link, error) {
+func (h *Host) Link(ctx context.Context, source, username, password string) (caller.Link, error) {
 	acc, ok := h.Catalog().Accounts()[source]
 	if !ok {
-		return person.Link{}, fmt.Errorf("no account to link in %q", source)
+		return caller.Link{}, fmt.Errorf("no account to link in %q", source)
 	}
 	return h.runner.Link(ctx, acc.Adapter, username, password)
 }
@@ -119,10 +123,11 @@ func (h *Host) Link(ctx context.Context, source, username, password string) (per
 // ErrForbidden is a verb the person asking may not call.
 var ErrForbidden = errors.New("not allowed")
 
-// Allowed reports whether whoever ctx carries may call verb, by the role its manifest asks.
+// Allowed reports whether whoever ctx carries may call verb: the host's Allow says, given the
+// role the verb's manifest names. With no Allow, anyone may.
 func (h *Host) Allowed(ctx context.Context, verb string) bool {
 	vb, ok := h.Catalog().Verb(verb)
-	return ok && person.Allowed(ctx, person.Role(vb.Role))
+	return ok && (h.Allow == nil || h.Allow(ctx, vb.Role))
 }
 
 // Call runs one verb with params, checked against the catalog first, and returns its result
@@ -145,8 +150,8 @@ func (h *Host) callAs(ctx context.Context, cat *routine.Catalog, verb string, pa
 		return nil, err
 	}
 	if !h.Allowed(ctx, verb) {
-		p, _ := person.From(ctx)
-		return nil, fmt.Errorf("%s: %w for %s", verb, ErrForbidden, p.Name)
+		c, _ := caller.From(ctx)
+		return nil, fmt.Errorf("%s: %w for %s", verb, ErrForbidden, c.Name)
 	}
 	owner, _ := cat.Owner(verb)
 	vb, _ := cat.Verb(verb)

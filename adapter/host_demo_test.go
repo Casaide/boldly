@@ -11,8 +11,8 @@ import (
 	"github.com/casaide/subroutine/routine"
 	"github.com/casaide/subroutine/std"
 
+	"github.com/casaide/boldly/caller"
 	"github.com/casaide/boldly/demo"
-	"github.com/casaide/boldly/person"
 	"github.com/casaide/boldly/plugin"
 )
 
@@ -147,17 +147,21 @@ func TestSources(t *testing.T) {
 	}
 }
 
-// A verb's manifest role is enforced at the host, whoever builds the call.
+// A verb's manifest role goes to the host's Allow, whoever builds the call.
 func TestRoles(t *testing.T) {
 	h, _ := host(t)
-	member := person.With(context.Background(), person.Person{ID: "tv", Role: person.Member})
+	h.Allow = func(ctx context.Context, role string) bool {
+		c, ok := caller.From(ctx)
+		return !ok || role == "" || c.Role == "admin"
+	}
+	member := caller.With(context.Background(), caller.Caller{ID: "tv", Role: "member"})
 	if _, err := h.Call(member, "media.scan", nil); !errors.Is(err, ErrForbidden) {
 		t.Errorf("member scan = %v", err)
 	}
 	if _, err := h.Call(member, "media.latest", nil); err != nil {
 		t.Errorf("member latest = %v", err)
 	}
-	admin := person.With(context.Background(), person.Person{ID: "d", Role: person.Admin})
+	admin := caller.With(context.Background(), caller.Caller{ID: "d", Role: "admin"})
 	if !h.Allowed(admin, "media.scan") || h.Allowed(member, "volume.list") || !h.Allowed(context.Background(), "volume.list") {
 		t.Error("Allowed")
 	}

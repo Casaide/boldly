@@ -1,6 +1,6 @@
 #!/bin/sh
-# A whole Boldly plugin, in shell: a read, an act, how a plant looks, and the
-# station it all appears on. Asked for its manifest it says what it offers;
+# A whole Boldly plugin, in shell: a read, an act, what a plant is, and a
+# routine it brings. Asked for its manifest it says what it offers;
 # otherwise it reads one call as JSON on stdin and answers with JSON.
 if [ "$1" = manifest ]; then
   cat <<'CUE'
@@ -15,7 +15,7 @@ verbs: {
 	"plant.water": {title: "Water", tier: "act", item: "id", row: true, params: id: string}
 }
 routines: plants: {
-	name: "plants", title: "Plants", place: "station"
+	name: "plants", title: "Plants"
 	steps: [{call: "plant.list", title: "Plants", as: "plants"}]
 }
 CUE

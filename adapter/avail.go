@@ -15,7 +15,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/casaide/boldly/person"
+	"github.com/casaide/boldly/caller"
 	"github.com/casaide/boldly/plugin"
 )
 
@@ -276,8 +276,8 @@ func gaveUp(ctx context.Context, waited time.Duration) bool {
 func callKey(ctx context.Context, verb string, params map[string]any) string {
 	b, _ := json.Marshal(params) // map keys come out sorted
 	who := ""
-	if p, ok := person.From(ctx); ok {
-		who = p.ID
+	if c, ok := caller.From(ctx); ok {
+		who = c.ID
 	}
 	return who + " " + verb + " " + string(b)
 }
@@ -321,7 +321,7 @@ func (h *Host) Check(ctx context.Context) {
 }
 
 // Kept is what verb last answered to this person with these params, without asking its
-// source: for a glance that must not wait (a station's readout as a page is drawn).
+// source: for a glance that must not wait (a readout drawn while a page waits).
 func (h *Host) Kept(ctx context.Context, verb string, params map[string]any) (any, time.Time, bool) {
 	if params == nil {
 		params = map[string]any{}

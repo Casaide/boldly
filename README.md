@@ -1,58 +1,64 @@
-<p align="center">
-  <img src="docs/logo.svg" alt="boldly" width="640">
+# boldly
+
+<p>
+  <img alt="licence: Apache-2.0" src="https://img.shields.io/badge/licence-Apache--2.0-555">
+  <img alt="Go 1.26" src="https://img.shields.io/badge/go-1.26-555">
+  <img alt="built on Subroutine" src="https://img.shields.io/badge/built%20on-subroutine-555">
+  <img alt="status: experimental" src="https://img.shields.io/badge/status-experimental-555">
 </p>
 
-<p align="center">
-  <b>Your routines and the things they reach, on any screen.</b><br>
-  An experiment in interfaces an AI can extend while you're using them: plugins bring the capabilities, routines arrange them, and every screen draws the same thing.
-</p>
+Boldly is the engine behind an experiment in how people will use computers once the computer can build its own interface. Every action you can take is visible, every action opens up into the smaller actions it's made of, and any row of actions can be saved as a new one. Plugins bring what a source can do (a media server, a machine, a website), and [Subroutine](https://github.com/casaide/subroutine) is the language the actions are written in.
+
+Boldly draws nothing. It answers with data (which actions there are, what each is made of, what it would do, what it did) and whatever sits on top decides how that looks, on a phone, a TV, a speaker or a device with four buttons. We build our own app on it, which isn't in this repo.
 
 <p align="center">
-  <img alt="licence: Apache-2.0" src="https://img.shields.io/badge/licence-Apache--2.0-E8785A">
-  <img alt="Go 1.26" src="https://img.shields.io/badge/go-1.26-5CC8C0">
-  <img alt="built on Subroutine" src="https://img.shields.io/badge/built%20on-subroutine-F2B33D">
-  <img alt="drawn on the server with htmx" src="https://img.shields.io/badge/drawn%20with-htmx-9DB2D9">
-  <img alt="status: experimental" src="https://img.shields.io/badge/status-experimental-D9A0A6">
-</p>
-
-<p align="center">
-  <img src="docs/composer.png" alt="The composer on a laptop: a draft routine at the top, keys for the verbs that fit next on the left, a ring of related verbs in the middle, and on the right a plot of the devices a radio scan found, by signal strength" width="880">
+  <img src="docs/how-it-works.svg" alt="Plugins feed Subroutine, where actions are small typed programs; Boldly lists every action, opens one into its steps, tries it with its acts held back, runs it and saves a row as a new one; the interface on top is the host's, and isn't in this repo" width="900">
 </p>
 
 ## Why this exists
 
-Most of what we do on computers is reading something, deciding, and pressing something, and most of the effort of software goes into the screens in between. Those screens are made months ahead by people guessing what you'll want, and you can't change them, so you end up with forty apps that each do a bit of what you need, none of which talk to each other. Now that Claude can write a working plugin or a new view in a minute, that's an odd way to keep doing things. Boldly is an experiment in what an interface looks like when it can be extended on the spot, by you or by an AI, without anyone shipping a new app.
+Most software hides what a button does behind the button, and the screens were designed months ago by someone guessing what you'd want. Now that Claude can write a plugin or a new routine in a minute, it seems odd to keep doing that. The bet is that an interface can be extended on the spot, by you or by an AI, if everything underneath is small, typed and visible: every capability is a plugin verb ("list the plants", "water the basil"), every bigger action is a routine of those verbs, and a routine you save is a verb the next routine can use.
 
-The bet is that it works if everything underneath is small, typed and visible. Every capability is a plugin verb ("list the films", "water the basil"), every screen is a routine made of those verbs (in [Subroutine](https://github.com/casaide/subroutine)), and the interface only ever has to draw verbs, their results, and routines of them. Add a plugin and its screens appear. Ask Claude for something new and what comes back is a plugin or a routine, both of which are checked before they run and can be opened up to see what they're made of.
+That needs an engine that can always answer four questions about anything you can press:
 
-That changes what an action is. In most software a button is a promise someone else wrote, and what it does is hidden behind it. Here every action is a small program you can read: a step that calls a plugin verb, or a routine that calls other routines, all the way down. So you can open anything you can press, see what it's made of, try it with its effects held back, and change one step without touching the rest. A screen stops being a fixed design and becomes a view of the programs you've got, which is what makes it safe to let an AI add to it while you're using it.
-
-<p align="center">
-  <img src="docs/phones.png" alt="Three phone screens: the home station with its keys and the alert bar, a film with a Play key and its details, and the machine station with an alert, drives and disks" width="880">
-</p>
-
-It also isn't trying to own you. The same routines run from a terminal with `sub`, on a phone Boldly can run inside the app itself, with your data kept there and servers only as something to sync with, and the plan is for plugins to reach into the apps and sites you already use rather than make you come to Boldly to learn yet another one.
-
-A few rules came out of that, and the code sticks to them:
-
-| Rule | What it means | Why |
+| Question | What Boldly does | Why |
 | :-- | :-- | :-- |
-| 🧱 **Stations are routines** | Every screen, the alert bar and every readout is a Subroutine routine, and every key on it is one step. | There's no second way to build a screen, so anything you see you can open, change, test and give to someone else, and Claude only has to learn one thing. |
-| 🔍 **Anything you can press, you can open** | A key opens into the steps it runs, and those open into theirs, down to plugin verbs. | You can't trust or fix what you can't see inside, and a person (or an AI) learns the vocabulary one level at a time. |
-| 🧪 **See it before it acts** | While you build, the reads run for real and the acts are only described, until you press Run. | The first time something deletes or switches off, you want the list first, against the real system rather than a guess. |
-| 🔌 **Plugins bring their screens** | A plugin's manifest says how its things look (a plant has a name, a spot and how wet it is) and can carry stations of its own. | Adding a capability is one drop into a folder, with nothing in Boldly to edit and no release to wait for. |
+| What can I do here? | Lists every action, from every plugin and every routine, each saying whether it only reads or changes something. | An interface can only offer what it knows about, and "acts" is what tells it to be careful. |
+| What is this made of? | Opens any action into its steps, as one line and as data, and each step opens in turn, down to plugin verbs. | You can't trust or fix what you can't see inside, and people (and Claude) learn the vocabulary one level at a time. |
+| What would it do? | Tries it: the reads run for real, the acts are held back and listed. | The first time something deletes or switches off, you want the list first, against the real system. |
+| Can I keep that? | Saves a row of actions, written as one line, as a new action, once it checks. | That's how the vocabulary grows without anyone shipping a new app. |
+
+Who's asking, what they may do and when things run are the host's decisions. Boldly passes the caller to plugins that ask for one, keeps each caller's answers apart, and asks the host (`Host.Allow`) before a verb runs; it doesn't keep a list of people or roles of its own.
 
 ## Try it
 
+The example plugin is a few lines of shell that pretends to know how wet three plants are, and the example routine waters the dry ones:
+
 ```
-go run github.com/casaide/boldly/cmd/boldly@latest
+git clone https://github.com/casaide/boldly && cd boldly
+go run ./cmd/boldly -plugins examples/plugins -routines examples/routines list
 ```
 
-and open <http://127.0.0.1:8787>. It starts with a demo house of made-up plugins (a film library, a notes app, a machine with a nearly full disk and a failed backup, and a radio that finds nearby devices), so there's something to press. `-demo=false` leaves them out.
+`open` shows what an action is made of:
 
-## A plugin is a few lines of anything
+```
+$ go run ./cmd/boldly -plugins examples/plugins -routines examples/routines open water-dry
+  "says": "title \"Water the dry ones\" › all = plant.list › dry = list.where in: $all.plants field: moisture op: \"<\" value: 30 › flow.each $dry.items as p { plant.water id: $p.id }",
+  "runs": ["plant.list", "list.where", "plant.water"],
+```
 
-Plugins are [Subroutine plugins](https://github.com/casaide/subroutine#a-plugin-is-a-few-lines-of-anything): an executable that prints its manifest when asked and otherwise answers one JSON call. Boldly reads a little more from the same manifest, namely how each kind of thing looks and which stations the plugin brings. This is the top of [`examples/plugins/plants`](examples/plugins/plants), which is shell:
+`try` reads the plants for real and holds the watering back, so you see it would water the basil (22% wet) and nothing else:
+
+```
+$ go run ./cmd/boldly … try water-dry
+  "held": [{"verb": "plant.water", "title": "Water", "params": {"id": "basil"}}]
+```
+
+`run` does it, and `save` keeps any row as a new action (`save "Water again" '<the line>'`). `serve` answers the same over HTTP (`GET /actions`, `GET /actions/NAME`, `POST /actions/NAME/try`, `POST /actions/NAME/run`, `POST /actions`), which is how an app on another device uses it. A [test](cmd/boldly/main_test.go) keeps this example working.
+
+## Plugins
+
+Plugins are [Subroutine plugins](https://github.com/casaide/subroutine#a-plugin-is-a-few-lines-of-anything): an executable that prints its manifest when asked and otherwise answers one JSON call, or a Go func doing the same in-process. This is the top of [`examples/plugins/plants`](examples/plugins/plants):
 
 ```cue
 name: "plants", version: "0.1.0"
@@ -65,91 +71,43 @@ verbs: {
 	"plant.list":  {title: "Plants", tier: "read", result: "plant", shape: "list", items: "plants", params: {}}
 	"plant.water": {title: "Water", tier: "act", item: "id", row: true, params: id: string}
 }
-routines: plants: {
-	name: "plants", title: "Plants", place: "station"
-	steps: [{call: "plant.list", title: "Plants", as: "plants"}]
-}
 ```
 
-Point Boldly at the folder and there's a Plants station, with the dry basil flagged and a Water key on every row, because `plant.water` takes a plant's `id` and says it's an act:
+The manifest says what a plant is (a name, a spot, how wet, and when that's a worry) as well as what you can do with one. That's description rather than styling; it lets any interface say "Basil is 22% wet" without knowing what a plant is, and draw it however it likes. A plugin can also bring routines of its own, so installing it brings its actions with it. Real plugins (Jellyfin, Netdata, SilverBullet, drives, and a driver that reaches websites) are in [boldly-plugins](https://github.com/casaide/boldly-plugins).
 
-```
-go run github.com/casaide/boldly/cmd/boldly@latest -plugins examples/plugins
-```
-
-<p align="center">
-  <img src="docs/plants.png" alt="The Plants station on a phone before and after: first WARN with the basil at 22% wet, then OK with a note saying Water was done and the basil at 90%" width="640">
-</p>
-
-The plants are made up, as you'd expect, and [a test](cmd/boldly/main_test.go) keeps this example working.
-
-**Why does the plugin describe its own look?** Because the renderer shouldn't need to know what a plant is. It knows lists, cards, charts, documents, states and keys, and the manifest maps a plant onto those, so a plugin Claude writes this afternoon gets the same treatment as the demo's films. The fields (`moisture` is a percent called "wet") are also what lets the composer and the readouts say "Basil is 22% wet" rather than dumping JSON.
-
-**Why can a plugin carry stations?** So that installing it is the whole job. Before this, adding a source meant a plugin, a routine file and an edit to a list of stations, and it's very easy to do two of the three.
-
-## Building on the phone
-
-The composer is where routines get made without typing. The draft runs along the top in the same one-line syntax `sub say` prints, the keys are whatever fits next, and the result of the last step is drawn on the right as you go, so you're exploring the data and building the routine at the same time. Pressing on something in a result (keep these seven, take the nearest) adds the step that would do it. Mistakes come back as Subroutine's diagnostics with the fixes as keys, and a saved routine is a `my.*` verb that the next one can use.
-
-**Why not a canvas of boxes and wires?** Because it doesn't fit a phone, and because a graph hides order. A routine here is a list of steps, any of which you can open to see the steps inside, which is how you'd explain it to someone out loud.
-
-## How it fits together
-
-<p align="center">
-  <img src="docs/how-it-works.svg" alt="Plugins feed the host, which builds one checked catalog and knows who answers; routines become stations; the renderer draws them on the server, for a phone, a browser or a wall panel" width="880">
-</p>
-
-Pages are HTML drawn on the server and swapped in place with [htmx](https://htmx.org), so one renderer serves a phone, a laptop and a wall panel. A plugin whose system is switched off says it's away (exit 75) and Boldly shows its last answer with the time, and with people configured, who's asking comes from [Tailscale](https://tailscale.com) and each verb says who may use it.
-
-Boldly is a library first. `cmd/boldly` is a hundred-odd lines of putting the pieces together, and an app of your own looks like this:
+## Using it from Go
 
 ```go
 runner := &plugin.Runner{Dir: "./plugins", Funcs: std.Plugins()} // executables + in-process plugins
 host, err := adapter.New(ctx, runner)                           // one checked catalog, and who answers
-u, err := ui.New(host, ui.Options{Skin: "boldly", Routines: []string{"./routines"}})
-go u.Schedule(ctx, 15*time.Second)                              // routines that start by themselves
-http.ListenAndServe(":8787", u)
+host.Allow = func(ctx context.Context, role string) bool { … }  // your say on who may call what
+e := &act.Engine{Host: host, Dirs: []string{"./routines"}}
+all, err := e.List()
+trial, err := e.Try(caller.With(ctx, caller.Caller{ID: "ana"}), "water-dry", nil)
 ```
 
 | Package | What's in it |
 | :-- | :-- |
-| `adapter` | the host: loads every plugin, checks their routines, tracks who answers, keeps last answers |
-| `plugin` | runs plugins, as executables or in-process Go funcs, with roles per verb |
-| `ui` | the renderer: stations, the composer, the alert bar, settings, offline copy |
-| `view` | how results are shaped and formatted: lists, cards, charts, documents, fields |
-| `person` | people, roles, devices from Tailscale, switching person on a shared screen |
-| `shelf` | copies of what plays, kept on the device so it plays offline, and your place in it |
-| `notice`, `system` | the notice board routines write to, and the systems added in Settings |
+| `act` | the engine: list, open, try, run and save actions |
+| `adapter` | the host: loads every plugin, checks the catalog, tracks which sources answer, keeps last answers |
+| `plugin` | runs plugins, as executables or in-process Go funcs |
+| `caller` | who an action runs for, as the host says, and their accounts in each source |
+| `view` | what a result is: lists, cards, charts, documents, fields, as data |
+| `notice` | a board routines can leave notices on, as a plugin |
 | `fetch` | HTTP with timeouts and away detection, for plugins that call APIs |
-| `demo` | the made-up house the tests and the first run use |
-| `skins` | how it looks: CSS over the one layout |
-| `cmd/boldly` | the server |
-
-Real plugins (Jellyfin, Netdata, SilverBullet, drives) are moving to [boldly-plugins](https://github.com/casaide/boldly-plugins), one folder each.
+| `demo` | made-up plugins (films, notes, a machine, a radio) for tests and `-demo` |
+| `cmd/boldly` | the command line and HTTP answers above |
 
 ## What else is out there
 
-There's a lot in this space and we've taken ideas from most of it. What none of them quite give us is an interface that an AI can extend safely while you use it, that you can open up and read, and that looks the same whether it's on a phone, a laptop or a panel on the wall.
-
-| | What it's great at | Where it falls short for this |
-| :-- | :-- | :-- |
-| **Home Assistant dashboards** | Huge device coverage, cards for everything, a big community | Dashboards and automations are separate worlds, YAML config rather than something you build on a phone, and it's about the house rather than anything you'd want to drive |
-| **Grafana** | Beautiful, fast views over metrics and logs | Read-only by nature; it shows you a problem but doesn't give you the key to fix it |
-| **Homepage, Homarr** | A tidy start page for self-hosted services | Mostly links out to other apps, which is the thing we're trying to stop doing |
-| **Retool, Appsmith** | Building internal tools on top of APIs quickly | Made for developers at desks, screens drawn by hand, nothing you can test against fakes |
-| **Apple Shortcuts, Tasker** | Combining what your apps can do, on the phone itself | Tied to one platform, the results don't become screens, no text form to review |
-| **Generative UI (v0, Claude artifacts, chat apps that draw widgets)** | A new interface in seconds, from a sentence | Generated fresh each time, so nothing's stable, nothing's checked, and you can't open it up and change one step |
-
-The composer owes a lot to Scratch and to Shortcuts.
+The closest things are the ones that combine actions rather than the ones that show data. Apple Shortcuts and Tasker are very good at stringing together what your apps can do on a phone, but they're tied to one platform and there's no text form you can read or review. Node-RED is great at wiring things up, though as a canvas of boxes and wires it doesn't fit a phone and hides the order things happen in. MCP gives an AI a list of tools, which is close to what a plugin's manifest is; what it doesn't have is a person opening a tool up, trying it with its effects held back, and saving a row of them as a new one.
 
 ## Does any of this make sense?
 
-We don't know yet, and that's what the experiment's for. Some of it clearly works: dropping in a plugin and getting its screens is lovely, a station you can open down to plugin verbs is much easier to trust, and Claude is very good at writing plugins against a manifest that tells it off when it's wrong. Whether people who don't program will build their own routines, or will mostly ask Claude to and just press the keys, is the open question, and we're finding out by using it at home, with people who'd never open a terminal.
-
-Next up: plugins bring their own views (a web bundle alongside the verbs, with the declared look as the fallback), the real plugins move to boldly-plugins, and plugins that drive the apps and sites you already have.
+We don't know yet, which is the point of the experiment. Some of it clearly works: Claude is very good at writing plugins against a manifest that tells it off when it's wrong, and an action you can open down to plugin verbs is much easier to trust. Whether people who don't program will build their own actions, or mostly ask Claude to and just press them, is the open question, and we're finding out by using it at home.
 
 Status: experimental. The manifest fields and packages will change, so don't build anything precious on it yet.
 
 ## Licence
 
-[Apache-2.0](LICENSE). The Barlow Condensed font is under the SIL Open Font License, vendored [htmx](https://htmx.org) is 0BSD and [hls.js](https://github.com/video-dev/hls.js) is Apache-2.0.
+[Apache-2.0](LICENSE).

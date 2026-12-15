@@ -131,7 +131,7 @@ _keeps: list: {
 	remove: {call: "task.complete", with: id: "$entry.id"}
 }
 
-// The stations notes bring.
+// The routines notes bring.
 routines: notes: {
 	name:  "notes"
 	title: "Notes"

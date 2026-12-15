@@ -126,8 +126,8 @@ func TestAway(t *testing.T) {
 	}
 }
 
-// The plugins bring their stations, and each one loads.
-func TestStations(t *testing.T) {
+// The plugins bring their routines, and each one loads.
+func TestBroughtRoutines(t *testing.T) {
 	var ms [][]byte
 	for _, f := range New().Plugins() {
 		m, _ := f(context.Background(), nil, "manifest")
