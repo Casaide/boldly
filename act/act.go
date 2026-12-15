@@ -39,7 +39,7 @@ type Action struct {
 	// Tier is "read" for an action that only looks, "act" for one that changes something.
 	// A routine acts if any step inside it does.
 	Tier string `json:"tier"`
-	// Source is the adapter that answers a verb.
+	// Source is the plugin that answers a verb, by name.
 	Source string `json:"source,omitempty"`
 	// Place and Role are the routine's or verb's own words for the host (see Subroutine).
 	Place  string   `json:"place,omitempty"`
@@ -152,6 +152,7 @@ func (e *Engine) Open(name string) (Opened, error) {
 		return Opened{}, fmt.Errorf("%s: %w", name, ErrUnknown)
 	}
 	d := compose.Draft{Title: r.Title, Every: r.EveryText(), On: r.On, Item: r.Item, Steps: r.Steps(), Params: r.ParamNames()}
+	d.Title = "" // the title is the action's own, not one of its steps
 	return Opened{Action: e.routine(cat, set, r), Says: syntax.String(cat, d), Steps: r.Steps(), Runs: runs(r.Steps())}, nil
 }
 
@@ -231,7 +232,8 @@ func (e *Engine) Save(title, line string) (Opened, error) {
 
 func (e *Engine) verb(cat *routine.Catalog, id string) Action {
 	vb, _ := cat.Verb(id)
-	a := Action{Name: id, Title: vb.Title, Kind: "verb", Tier: vb.Tier, Source: e.Host.Source(id), Role: vb.Role}
+	owner, _ := cat.Owner(id)
+	a := Action{Name: id, Title: vb.Title, Kind: "verb", Tier: vb.Tier, Source: owner.Adapter, Role: vb.Role}
 	for _, p := range cat.Params(id) {
 		a.Params = append(a.Params, p.Name)
 	}
