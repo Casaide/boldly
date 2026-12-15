@@ -113,6 +113,8 @@ trial, err := e.Try(caller.With(ctx, caller.Caller{ID: "ana"}), "water-dry", nil
 
 None of them knows about plants. A trial says what each thing is (its label, its state, the actions you can take on it) and which held-back act touches what, so "Water Basil" comes from the plugin's own words and any plugin you add shows up the same way.
 
+The same plants go further than screens in [`examples/interfaces`](examples/interfaces): a device with four buttons and a 128×64 screen, a speaker that asks before it acts, and a shell script that saves new actions for all the others.
+
 ## Plugins
 
 Plugins are [Subroutine plugins](https://github.com/casaide/subroutine#a-plugin-is-a-few-lines-of-anything): an executable that prints its manifest when asked and otherwise answers one JSON call, or a Go func doing the same in-process. This is the top of [`examples/plugins/plants`](examples/plugins/plants):
