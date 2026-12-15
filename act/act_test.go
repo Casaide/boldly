@@ -106,6 +106,24 @@ func TestSave(t *testing.T) {
 	}
 }
 
+// A read's result says what its things are, with what can be done to each, and a held act
+// names what it would act on.
+func TestTrialSaysWhatThingsAre(t *testing.T) {
+	e := engine(t)
+	tr, _ := e.Try(context.Background(), "plants", nil)
+	if len(tr.Steps) != 1 || tr.Steps[0].View == nil {
+		t.Fatalf("no view: %+v", tr.Steps)
+	}
+	basil := tr.Steps[0].View.List.Items[0]
+	if basil.Label != "Basil" || basil.Value != "22% wet" || basil.State != "warn" || len(basil.Actions) != 1 || basil.Actions[0].Verb != "plant.water" {
+		t.Fatalf("basil: %+v", basil)
+	}
+	tr, _ = e.Try(context.Background(), "water-dry", nil)
+	if len(tr.Held) != 1 || tr.Held[0].On != "Basil" {
+		t.Fatalf("held: %+v", tr.Held)
+	}
+}
+
 // A read is drawn as rows the manifest describes, each with the acts offered on it; an act
 // and a routine aren't looked at.
 func TestLook(t *testing.T) {

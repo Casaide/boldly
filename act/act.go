@@ -65,10 +65,12 @@ type Opened struct {
 // Trial is what an action did with its acts held back: the reads ran for real, the acts
 // only say what they would have done.
 type Trial struct {
-	Result any    `json:"result,omitempty"`
-	Steps  []Seen `json:"steps,omitempty"`
-	Held   []Held `json:"held,omitempty"`
-	Error  string `json:"error,omitempty"`
+	Result any `json:"result,omitempty"`
+	// View is what a verb's result is, for whatever draws it (see Seen.View).
+	View  *view.View `json:"view,omitempty"`
+	Steps []Seen     `json:"steps,omitempty"`
+	Held  []Held     `json:"held,omitempty"`
+	Error string     `json:"error,omitempty"`
 }
 
 // Seen is one step as it ran.
@@ -77,7 +79,12 @@ type Seen struct {
 	Verb  string         `json:"verb,omitempty"`
 	With  map[string]any `json:"with,omitempty"`
 	Value any            `json:"value,omitempty"`
-	Error string         `json:"error,omitempty"`
+	// View is what the value is, as the verb's plugin describes it: a list of items with a
+	// label, a sub-line, a value and a state ("Basil", "kitchen window", "22% wet", warn),
+	// a card, a chart. A device with a voice or a 16×2 screen can say it without knowing
+	// what a plant is.
+	View  *view.View `json:"view,omitempty"`
+	Error string     `json:"error,omitempty"`
 }
 
 // Held is an act that was not done, and what it would have been done with.
@@ -85,6 +92,8 @@ type Held struct {
 	Verb   string         `json:"verb"`
 	Title  string         `json:"title"`
 	Params map[string]any `json:"params"`
+	// On is what it would act on, by name, when an earlier step read it: "Basil".
+	On string `json:"on,omitempty"`
 }
 
 // ErrUnknown is an action no adapter or routine here offers.
@@ -168,6 +177,8 @@ func (e *Engine) Try(ctx context.Context, name string, args map[string]any) (Tri
 		t := Trial{Result: v, Held: h.held}
 		if vb.Tier == "act" {
 			t.Result = nil
+		} else if err == nil {
+			t.View = describe(cat, name, v)
 		}
 		if err != nil {
 			t.Error = err.Error()
@@ -184,11 +195,14 @@ func (e *Engine) Try(ctx context.Context, name string, args map[string]any) (Tri
 		s := Seen{Path: x.Path, Verb: x.Verb, With: x.With, Value: x.Value}
 		if x.Err != nil {
 			s.Error = x.Err.Error()
+		} else if vb, ok := cat.Verb(x.Verb); ok && vb.Tier != "act" {
+			s.View = describe(cat, x.Verb, x.Value)
 		}
 		t.Steps = append(t.Steps, s)
 	})
 	v, err := r.Give(watch, args, h)
 	t.Result, t.Held = v, h.held
+	nameHeld(t.Held, t.Steps)
 	if err != nil {
 		t.Error = err.Error()
 	}
@@ -293,6 +307,36 @@ func runs(steps []any) []string {
 	return out
 }
 
+// nameHeld says what each held act would act on, from the items the steps read before it.
+func nameHeld(held []Held, steps []Seen) {
+	labels := map[string]string{}
+	for _, s := range steps {
+		if s.View != nil && s.View.List != nil {
+			for _, it := range s.View.List.Items {
+				labels[it.ID] = it.Label
+			}
+		}
+	}
+	for i, h := range held {
+		for _, v := range h.Params {
+			if id, ok := v.(string); ok && labels[id] != "" {
+				held[i].On = labels[id]
+			}
+		}
+	}
+}
+
+// describe is what a read verb's result is, as its plugin says, or nil when the plugin says
+// nothing about it (a number from num.add).
+func describe(cat *routine.Catalog, verb string, v any) *view.View {
+	vb, _ := cat.Verb(verb)
+	if vb.Result == "" {
+		return nil // a list or a number from Subroutine's own parts: nothing to say what it is
+	}
+	out := draw(cat, vb, v)
+	return &out
+}
+
 func get(set *routine.Set, name string) *routine.Routine {
 	if set == nil {
 		return nil
@@ -338,12 +382,19 @@ func (e *Engine) Look(ctx context.Context, name string, args map[string]any) (vi
 	if err != nil {
 		return view.View{}, err
 	}
+	v := draw(cat, vb, res)
+	v.Heading = vb.Title
+	return v, nil
+}
+
+// draw is a read's result as a view: each item as a row with a label, a sub, a value and a
+// state, as the manifest describes its entity, and on each row the acts offered on it.
+func draw(cat *routine.Catalog, vb routine.Verb, res any) view.View {
 	now := time.Now()
 	ent, _ := cat.Entity(vb.Result)
 	v, objs := view.Result(res, vb, ent, now)
-	v.Heading = vb.Title
 	if v.List == nil {
-		return v, nil
+		return v
 	}
 	for i, o := range objs {
 		for _, iv := range cat.ItemVerbs(vb.Result) {
@@ -355,5 +406,5 @@ func (e *Engine) Look(ctx context.Context, name string, args map[string]any) (vi
 			v.List.Items[i].Actions = append(v.List.Items[i].Actions, view.Button{Label: on.Title, Verb: iv.ID, Params: string(params), Confirm: on.Confirm, Danger: on.Danger})
 		}
 	}
-	return v, nil
+	return v
 }
