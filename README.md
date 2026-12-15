@@ -113,7 +113,7 @@ trial, err := e.Try(caller.With(ctx, caller.Caller{ID: "ana"}), "water-dry", nil
 
 None of them knows about plants. A trial says what each thing is (its label, its state, the actions you can take on it) and which held-back act touches what, so "Water Basil" comes from the plugin's own words and any plugin you add shows up the same way.
 
-The same plants go further than screens in [`examples/interfaces`](examples/interfaces): a device with four buttons and a 128×64 screen, a speaker that asks before it acts, and a shell script that saves new actions for all the others.
+The same plants go further than screens in [`examples/interfaces`](examples/interfaces): a device with four buttons and a 128×64 screen, a speaker that asks before it acts, an e-ink panel you glance at from the door, and a shell script that saves new actions for all the others.
 
 ## Plugins
 
