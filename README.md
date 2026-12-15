@@ -70,6 +70,7 @@ Everything here also comes back as JSON, with `-json`. A [test](cmd/boldly/main_
 | `GET /actions/NAME` | what it's made of: the one-line form, its steps, the actions it uses |
 | `POST /actions/NAME/try` | what it read and what it would do, with the acts held back; the body is its args |
 | `POST /actions/NAME/run` | what it did |
+| `POST /actions/NAME/look` | a read drawn as rows: each item's label, sub, value and state as its manifest describes it, and the acts offered on it, ready to run |
 | `POST /actions` | `{"title", "line"}` saved as a new action, once it checks |
 
 [`examples/client`](examples/client/main.go) is the smallest interface we could write on those calls, about 80 lines of Go: it lists the routines, shows what the one you pick is made of and what it would do, and only does it once you say yes. How it looks is entirely its own, which is the point; ours is a different app with the same four calls underneath.
@@ -112,7 +113,7 @@ The manifest says what a plant is (a name, a spot, how wet, and when that's a wo
 
 | Package | What's in it |
 | :-- | :-- |
-| `act` | the engine: list, open, try, run and save actions |
+| `act` | the engine: list, open, try, run, look at and save actions |
 | `adapter` | the host: loads every plugin, checks the catalog, tracks which sources answer, keeps last answers |
 | `plugin` | runs plugins, as executables or in-process Go funcs |
 | `caller` | who an action runs for, as the host says, and their accounts in each source |
