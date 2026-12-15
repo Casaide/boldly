@@ -6,6 +6,7 @@
 //	boldly open NAME                    what an action is made of
 //	boldly try NAME ['{"arg": 1}']      run the reads, hold the acts back, say what they'd do
 //	boldly run NAME ['{"arg": 1}']      do it
+//	boldly look NAME ['{"arg": 1}']     run a read and draw it as rows, each with its acts
 //	boldly save TITLE LINE              keep a row of actions as a new one
 //	boldly serve                        the same over HTTP, at -listen (and -files at /)
 //
@@ -45,7 +46,7 @@ func main() {
 	}
 }
 
-const usage = "usage: boldly [flags] list [SOURCE] | open NAME | try NAME [ARGS] | run NAME [ARGS] | save TITLE LINE | serve"
+const usage = "usage: boldly [flags] list [SOURCE] | open NAME | try NAME [ARGS] | run NAME [ARGS] | look NAME [ARGS] | save TITLE LINE | serve"
 
 func run(ctx context.Context, args []string, out io.Writer) error {
 	fs := flag.NewFlagSet("boldly", flag.ContinueOnError)
@@ -84,15 +85,18 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 		v = all
 	case cmd == "open" && len(rest) == 2:
 		v, err = e.Open(rest[1])
-	case (cmd == "try" || cmd == "run") && len(rest) >= 2:
+	case (cmd == "try" || cmd == "run" || cmd == "look") && len(rest) >= 2:
 		a, aerr := argsAt(2)
 		if aerr != nil {
 			return fmt.Errorf("args: %w", aerr)
 		}
-		if cmd == "try" {
+		switch cmd {
+		case "try":
 			v, err = e.Try(ctx, rest[1], a)
-		} else {
+		case "run":
 			v, err = e.Run(ctx, rest[1], a)
+		default:
+			v, err = e.Look(ctx, rest[1], a)
 		}
 	case cmd == "save" && len(rest) == 3:
 		v, err = e.Save(rest[1], rest[2])
@@ -154,6 +158,7 @@ func engine(ctx context.Context, plugins, routines string, withDemo bool) (*act.
 //	GET  /actions/NAME         open
 //	POST /actions/NAME/try     try, with the args as the body
 //	POST /actions/NAME/run     run, with the args as the body
+//	POST /actions/NAME/look    look, with the args as the body
 //	POST /actions              save, the body {"title": …, "line": …}
 func handler(e *act.Engine) http.Handler {
 	mux := http.NewServeMux()
@@ -197,6 +202,9 @@ func handler(e *act.Engine) http.Handler {
 		case "run":
 			v, err := e.Run(r.Context(), r.PathValue("name"), args)
 			reply(w, map[string]any{"result": v}, err)
+		case "look":
+			v, err := e.Look(r.Context(), r.PathValue("name"), args)
+			reply(w, v, err)
 		default:
 			http.NotFound(w, r)
 		}

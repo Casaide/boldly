@@ -333,18 +333,7 @@ func describe(cat *routine.Catalog, verb string, v any) *view.View {
 	if vb.Result == "" {
 		return nil // a list or a number from Subroutine's own parts: nothing to say what it is
 	}
-	ent, _ := cat.Entity(vb.Result)
-	out, _ := view.Result(v, vb, ent, time.Now())
-	if out.List != nil {
-		// what can be done to each item: the verbs offered on its kind, with its id filled in
-		for i, it := range out.List.Items {
-			for _, iv := range cat.ItemVerbs(vb.Result) {
-				ov, _ := cat.Verb(iv.ID)
-				p, _ := json.Marshal(map[string]string{iv.Param: it.ID})
-				out.List.Items[i].Actions = append(out.List.Items[i].Actions, view.Button{Label: ov.Title, Verb: iv.ID, Params: string(p), Confirm: ov.Confirm, Danger: ov.Danger})
-			}
-		}
-	}
+	out := draw(cat, vb, v)
 	return &out
 }
 
@@ -371,4 +360,51 @@ func (h *holder) Call(ctx context.Context, verb string, params map[string]any) (
 		return map[string]any{"would": true, "verb": verb, "params": params}, nil
 	}
 	return h.host.Call(ctx, verb, params)
+}
+
+// Look runs a plugin's read and draws what it gave as a view: each item as a row with a
+// label, a sub, a value and a state, as the manifest describes its entity, and on each row
+// the acts offered on it, ready to run. An interface can show that without knowing what the
+// thing is. An action that changes something isn't looked at: try it, then run it.
+func (e *Engine) Look(ctx context.Context, name string, args map[string]any) (view.View, error) {
+	cat := e.Host.Catalog()
+	vb, ok := cat.Verb(name)
+	if !ok {
+		if _, err := e.Open(name); err != nil {
+			return view.View{}, err
+		}
+		return view.View{}, fmt.Errorf("%s is a routine: look draws a plugin's reads", name)
+	}
+	if vb.Tier == "act" {
+		return view.View{}, fmt.Errorf("%s changes something: try it, then run it", name)
+	}
+	res, err := e.Host.Call(ctx, name, args)
+	if err != nil {
+		return view.View{}, err
+	}
+	v := draw(cat, vb, res)
+	v.Heading = vb.Title
+	return v, nil
+}
+
+// draw is a read's result as a view: each item as a row with a label, a sub, a value and a
+// state, as the manifest describes its entity, and on each row the acts offered on it.
+func draw(cat *routine.Catalog, vb routine.Verb, res any) view.View {
+	now := time.Now()
+	ent, _ := cat.Entity(vb.Result)
+	v, objs := view.Result(res, vb, ent, now)
+	if v.List == nil {
+		return v
+	}
+	for i, o := range objs {
+		for _, iv := range cat.ItemVerbs(vb.Result) {
+			on, _ := cat.Verb(iv.ID)
+			if !on.Row || on.When != "" && view.Field(on.When, o, now) == "" {
+				continue
+			}
+			params, _ := json.Marshal(map[string]string{iv.Param: v.List.Items[i].ID})
+			v.List.Items[i].Actions = append(v.List.Items[i].Actions, view.Button{Label: on.Title, Verb: iv.ID, Params: string(params), Confirm: on.Confirm, Danger: on.Danger})
+		}
+	}
+	return v
 }

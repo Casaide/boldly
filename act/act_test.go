@@ -123,3 +123,32 @@ func TestTrialSaysWhatThingsAre(t *testing.T) {
 		t.Fatalf("held: %+v", tr.Held)
 	}
 }
+
+// A read is drawn as rows the manifest describes, each with the acts offered on it; an act
+// and a routine aren't looked at.
+func TestLook(t *testing.T) {
+	e := engine(t)
+	ctx := context.Background()
+	v, err := e.Look(ctx, "plant.list", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if v.Kind != "list" || v.Heading != "Plants" || len(v.List.Items) != 3 {
+		t.Fatalf("look: %+v", v)
+	}
+	basil := v.List.Items[0]
+	if basil.Label != "Basil" || basil.Sub != "kitchen window" || basil.Value != "22% wet" || basil.State != "warn" {
+		t.Fatalf("basil: %+v", basil)
+	}
+	if len(basil.Actions) != 1 || basil.Actions[0].Verb != "plant.water" || basil.Actions[0].Params != `{"id":"basil"}` {
+		t.Fatalf("basil's actions: %+v", basil.Actions)
+	}
+	if v.List.Items[1].State != "ok" {
+		t.Fatalf("fern: %+v", v.List.Items[1])
+	}
+	for _, name := range []string{"plant.water", "water-dry", "nothing"} {
+		if _, err := e.Look(ctx, name, nil); err == nil {
+			t.Errorf("%s was looked at", name)
+		}
+	}
+}

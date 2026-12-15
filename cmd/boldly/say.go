@@ -1,6 +1,7 @@
 package main
 
 import (
+	"cmp"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -10,6 +11,7 @@ import (
 	"text/tabwriter"
 
 	"github.com/casaide/boldly/act"
+	"github.com/casaide/boldly/view"
 )
 
 // only is the routines, and the verbs of source.
@@ -80,6 +82,21 @@ func say(w io.Writer, e *act.Engine, v any, colour bool) error {
 		default:
 			fmt.Fprintln(w, dim(fmt.Sprintf("%d held back; run it to do them", len(x.Held))))
 		}
+	case view.View:
+		if x.List == nil {
+			fmt.Fprintln(w, compact(x))
+			return nil
+		}
+		mark := map[view.State]string{view.StateOK: st("32", "●"), view.StateWarn: st("33", "●"), view.StateCrit: st("31", "●")}
+		tw := tabwriter.NewWriter(w, 0, 0, 2, ' ', 0)
+		for _, it := range x.List.Items {
+			var acts []string
+			for _, b := range it.Actions {
+				acts = append(acts, b.Label)
+			}
+			fmt.Fprintf(tw, "%s\t%s\t%s\t%s\t%s\n", cmp.Or(mark[it.State], " "), bold(it.Label), dim(it.Sub), it.Value, dim(strings.Join(acts, " ")))
+		}
+		return tw.Flush()
 	default:
 		if b := brief(v); b != "" && b != "{}" {
 			fmt.Fprintf(w, "%s %s\n", st("32", "done"), dim(b))
