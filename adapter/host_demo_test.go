@@ -11,8 +11,8 @@ import (
 	"github.com/casaide/subroutine/routine"
 	"github.com/casaide/subroutine/std"
 
-	"github.com/casaide/boldly/demo"
 	"github.com/casaide/boldly/caller"
+	"github.com/casaide/boldly/demo"
 	"github.com/casaide/boldly/plugin"
 )
 

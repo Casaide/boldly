@@ -9,8 +9,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/casaide/boldly/demo"
 	"github.com/casaide/boldly/caller"
+	"github.com/casaide/boldly/demo"
 	"github.com/casaide/boldly/plugin"
 )
 
