@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="140" viewBox="0 0 640 140" role="img" aria-label="boldly: every action, open">
+<title>boldly</title>
+<style>
+.ink{fill:#1F2328} .soft{fill:#59636E} .line{stroke:#1F2328} .act{fill:#D1242F}
+@media (prefers-color-scheme: dark){.ink{fill:#F0F6FC} .soft{fill:#9198A1} .line{stroke:#F0F6FC} .act{fill:#FF7B72}}
+</style>
+<g transform="translate(20 22)">
+  <rect class="ink" x="0" y="0" width="96" height="20" rx="3"/>
+  <path class="line" d="M10 20 V86 M10 42 H24 M10 64 H24 M10 86 H24" fill="none" stroke-width="4"/>
+  <rect class="ink" x="28" y="34" width="56" height="16" rx="3"/>
+  <rect class="ink" x="28" y="56" width="40" height="16" rx="3"/>
+  <rect class="act" x="28" y="78" width="64" height="16" rx="3"/>
+</g>
+<text class="ink" x="140" y="84" font-family="ui-sans-serif,system-ui,-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif" font-size="68" font-weight="800" letter-spacing="-1.5">boldly</text>
+<text class="soft" x="142" y="114" font-family="ui-sans-serif,system-ui,-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif" font-size="18">every action visible, every row a new one</text>
+</svg>
