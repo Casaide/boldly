@@ -90,7 +90,7 @@ all, err := e.List()
 trial, err := e.Try(caller.With(ctx, caller.Caller{ID: "ana"}), "water-dry", nil)
 ```
 
-### Same actions, different screens
+### Same actions, different hardware
 
 [`examples/interfaces/web`](examples/interfaces/web) is three pages on the same four calls, each about 60 lines of HTML on a 24-line `boldly.js`, because a phone, a desk and a screen across the room want different things from the same actions. Run `boldly -plugins examples/plugins -routines examples/routines -files examples/interfaces/web serve` and open http://localhost:8787/phone.html (or desktop, display).
 
@@ -113,7 +113,31 @@ trial, err := e.Try(caller.With(ctx, caller.Caller{ID: "ana"}), "water-dry", nil
 
 None of them knows about plants. A trial says what each thing is (its label, its state, the actions you can take on it) and which held-back act touches what, so "Water Basil" comes from the plugin's own words and any plugin you add shows up the same way.
 
-The same plants go further than screens in [`examples/interfaces`](examples/interfaces): a device with four buttons and a 128×64 screen, a speaker that asks before it acts, an e-ink panel you glance at from the door, and a shell script that saves new actions for all the others.
+The same plants go past screens too, in [`examples/interfaces`](examples/interfaces), each on the same calls and laid out for what its hardware can do.
+
+An e-ink panel by the door, 296×128 and black and white, with what needs you inverted. It only redraws when a row changes, because e-ink flashes:
+
+<p align="center">
+  <img src="docs/interfaces-eink.png" alt="A black and white panel: Plants, the time, Basil 22% wet inverted, Fern 64% wet, Fiddle-leaf fig 41% wet, 1 needs you" width="444">
+</p>
+
+A device with four buttons and a 128×64 screen. OK opens an action into its steps, and a try screen says what OK would do before it does it:
+
+<p align="center">
+  <img src="docs/demo-fourbutton.svg" alt="Three drawings of a 128 by 64 screen: Plants with Basil marked and Water the dry ones selected; Water the dry ones opened into plant.list, list.where and plant.water with Try it; Would: Water basil, OK do it, Back leave it" width="727">
+</p>
+
+A speaker. It reads the manifest's words as sentences, says the worrying ones first, and asks before acting:
+
+<p align="center">
+  <img src="docs/demo-voice.svg" alt="A recorded terminal: Basil, kitchen window, is 22% wet. The other 2 are fine. Water the dry ones would water basil. Shall I? yes. Done." width="542">
+</p>
+
+A shell script, about 30 lines of curl and jq. It's the one with a keyboard, so it's where a typed row is saved as a new action, which every other device here then offers:
+
+<p align="center">
+  <img src="docs/demo-terminal.svg" alt="A recorded terminal: boldly.sh look plant.list shows the three plants with Basil marked; boldly.sh save Water again with the routine's line saves water-again; boldly.sh list shows water-again beside water-dry" width="820">
+</p>
 
 ## Plugins
 

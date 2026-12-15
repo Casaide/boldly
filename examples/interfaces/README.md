@@ -25,17 +25,7 @@ go run ./cmd/boldly -plugins examples/plugins -routines examples/routines serve 
 
 Drawn on the terminal, eight lines of 21 letters. The buttons are typed: `u`, `d`, `o`, `b`.
 
-```
-$ go run ./examples/interfaces/fourbutton
-┌─────────────────────┐        ┌─────────────────────┐        ┌─────────────────────┐
-│PLANTS               │        │WATER THE DRY ONES   │        │WOULD                │
-│ !Basil       22% wet│        │ made of:            │        │ Water basil         │
-│  Fern        64% wet│   o    │   plant.list        │   o    │>OK: do it           │
-│  Fiddle-lea… 41% wet│  ───▶  │   list.where        │  ───▶  │ BACK: leave it      │
-│>» Water the dry ones│        │   plant.water       │        │                     │
-│                     │        │>› Try it            │        │                     │
-└─────────────────────┘        └─────────────────────┘        └─────────────────────┘
-```
+<p><img src="../../docs/demo-fourbutton.svg" alt="Three drawings of a 128 by 64 screen: Plants with Water the dry ones selected; it opened into its steps with Try it; Would: Water basil, OK do it" width="727"></p>
 
 ## Voice
 
@@ -46,7 +36,7 @@ $ go run ./examples/interfaces/voice
 🔊 Basil, kitchen window, is 22% wet.
 🔊 The other 2 are fine.
 🔊 Water the dry ones would water basil. Shall I?
-yes
+🎤 yes
 🔊 Done.
 ```
 

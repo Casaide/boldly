@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="542" height="166" viewBox="0 0 542 166" role="img" aria-label="a speaker, and a yes">
+<style>text{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,'DejaVu Sans Mono',monospace;font-size:14px;white-space:pre}.l{opacity:0;animation:in .25s ease-out forwards}@keyframes in{to{opacity:1}}@media (prefers-reduced-motion:reduce){.l{animation:none;opacity:1}}</style>
+<rect width="542" height="166" rx="10" fill="#0D1117" stroke="#30363D"/>
+<path d="M0 10 A10 10 0 0 1 10 0 H532 A10 10 0 0 1 542 10 V24 H0 Z" fill="#161B22"/>
+<circle cx="16" cy="12" r="5" fill="#30363D"/>
+<circle cx="32" cy="12" r="5" fill="#30363D"/>
+<circle cx="48" cy="12" r="5" fill="#30363D"/>
+<text x="271" y="16.5" fill="#8B949E" text-anchor="middle" style="font-size:12px">a speaker, and a yes</text>
+<text class="l" style="animation-delay:0.60s" x="18" y="47.0" xml:space="preserve"><tspan fill="#E6EDF3" fill-opacity="0.6">$ </tspan><tspan fill="#E6EDF3" font-weight="700">go run ./examples/interfaces/voice -quiet</tspan></text>
+<text class="l" style="animation-delay:0.65s" x="18" y="66.0" xml:space="preserve"><tspan fill="#E6EDF3">🔊 Basil, kitchen window, is 22% wet.</tspan></text>
+<text class="l" style="animation-delay:0.70s" x="18" y="85.0" xml:space="preserve"><tspan fill="#E6EDF3">🔊 The other 2 are fine.</tspan></text>
+<text class="l" style="animation-delay:0.75s" x="18" y="104.0" xml:space="preserve"><tspan fill="#E6EDF3">🔊 Water the dry ones would water basil. Shall I?</tspan></text>
+<text class="l" style="animation-delay:0.80s" x="18" y="123.0" xml:space="preserve"><tspan fill="#E6EDF3">🎤 yes</tspan></text>
+<text class="l" style="animation-delay:0.85s" x="18" y="142.0" xml:space="preserve"><tspan fill="#E6EDF3">🔊 Done.</tspan></text>
+</svg>
