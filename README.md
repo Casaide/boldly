@@ -7,9 +7,9 @@
   <img alt="status: experimental" src="https://img.shields.io/badge/status-experimental-555">
 </p>
 
-Boldly is the engine behind an experiment in how people will use computers once the computer can build its own interface. Every action you can take is visible, every action opens up into the smaller actions it's made of, and any row of actions can be saved as a new one. Plugins bring what a source can do (a media server, a machine, a website), and [Subroutine](https://github.com/casaide/subroutine) is the language the actions are written in.
+Boldly is an engine for interfaces where every action is out in the open: it opens into the smaller actions it's made of, you can try it before it changes anything, and any row of actions can be saved as a new one.
 
-Boldly draws nothing. It answers with data (which actions there are, what each is made of, what it would do, what it did) and whatever sits on top decides how that looks, on a phone, a TV, a speaker or a device with four buttons. We build our own app on it, which isn't in this repo.
+[Subroutine](https://github.com/casaide/subroutine) plugins expose what your hardware and software can do (a media server, a machine, a website) as small typed actions. Boldly answers with data about them and draws nothing, so a phone, a TV, a speaker or four buttons each decide how it looks.
 
 <p align="center">
   <img src="docs/how-it-works.svg" alt="Plugins feed Subroutine, where actions are small typed programs; Boldly lists every action, opens one into its steps, tries it with its acts held back, runs it and saves a row as a new one; the interface on top is the host's, and isn't in this repo" width="900">
