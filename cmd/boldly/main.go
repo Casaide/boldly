@@ -1,8 +1,8 @@
 // Command boldly is Boldly without a screen: every action its plugins and routines offer,
 // opened into its steps, tried with the acts held back, run, and saved from a row of others.
-// It answers in JSON, on the command line or over HTTP, for whatever draws it.
+// It answers in words on a terminal, and in JSON with -json or over HTTP, for whatever draws it.
 //
-//	boldly list                         every action
+//	boldly list [SOURCE]                every action (a source's verbs, and every routine)
 //	boldly open NAME                    what an action is made of
 //	boldly try NAME ['{"arg": 1}']      run the reads, hold the acts back, say what they'd do
 //	boldly run NAME ['{"arg": 1}']      do it
@@ -45,7 +45,7 @@ func main() {
 	}
 }
 
-const usage = "usage: boldly [flags] list | open NAME | try NAME [ARGS] | run NAME [ARGS] | save TITLE LINE | serve"
+const usage = "usage: boldly [flags] list [SOURCE] | open NAME | try NAME [ARGS] | run NAME [ARGS] | save TITLE LINE | serve"
 
 func run(ctx context.Context, args []string, out io.Writer) error {
 	fs := flag.NewFlagSet("boldly", flag.ContinueOnError)
@@ -53,6 +53,7 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 	routines := fs.String("routines", cmp.Or(os.Getenv("BOLDLY_ROUTINES"), home(".config/boldly/routines")), "folder of routine .cue files; save writes here (or BOLDLY_ROUTINES)")
 	listen := fs.String("listen", cmp.Or(os.Getenv("BOLDLY_LISTEN"), "127.0.0.1:8787"), "address serve answers on (or BOLDLY_LISTEN)")
 	withDemo := fs.Bool("demo", false, "add the demo plugins: a made-up film library, notes, a machine and a radio")
+	asJSON := fs.Bool("json", false, "answer in JSON, as serve does")
 	if err := fs.Parse(args); err != nil {
 		return err
 	}
@@ -73,8 +74,13 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 	}
 	var v any
 	switch cmd := rest[0]; {
-	case cmd == "list":
-		v, err = e.List()
+	case cmd == "list" && len(rest) <= 2:
+		var all []act.Action
+		all, err = e.List()
+		if len(rest) == 2 {
+			all = only(all, rest[1])
+		}
+		v = all
 	case cmd == "open" && len(rest) == 2:
 		v, err = e.Open(rest[1])
 	case (cmd == "try" || cmd == "run") && len(rest) >= 2:
@@ -103,8 +109,12 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 	if err != nil {
 		return err
 	}
+	if !*asJSON {
+		return say(out, e, v, os.Getenv("FORCE_COLOR") != "" || terminal(out))
+	}
 	enc := json.NewEncoder(out)
 	enc.SetIndent("", "  ")
+	enc.SetEscapeHTML(false)
 	return enc.Encode(v)
 }
 

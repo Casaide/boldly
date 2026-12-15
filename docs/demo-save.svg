@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="930" height="223" viewBox="0 0 930 223" role="img" aria-label="a row saved as a new action">
+<style>text{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,'DejaVu Sans Mono',monospace;font-size:14px;white-space:pre}.l{opacity:0;animation:in .25s ease-out forwards}@keyframes in{to{opacity:1}}@media (prefers-reduced-motion:reduce){.l{animation:none;opacity:1}}</style>
+<rect width="930" height="223" rx="10" fill="#0D1117" stroke="#30363D"/>
+<path d="M0 10 A10 10 0 0 1 10 0 H920 A10 10 0 0 1 930 10 V24 H0 Z" fill="#161B22"/>
+<circle cx="16" cy="12" r="5" fill="#30363D"/>
+<circle cx="32" cy="12" r="5" fill="#30363D"/>
+<circle cx="48" cy="12" r="5" fill="#30363D"/>
+<text x="465" y="16.5" fill="#8B949E" text-anchor="middle" style="font-size:12px">a row saved as a new action</text>
+<text class="l" style="animation-delay:0.60s" x="18" y="47.0" xml:space="preserve"><tspan fill="#E6EDF3" fill-opacity="0.6">$ </tspan><tspan fill="#E6EDF3" font-weight="700">boldly save &#34;Dry ones&#34; &#39;all = plant.list › list.where in: $all.plants field: moisture op: &#34;&lt;&#34; value: 30&#39;</tspan></text>
+<text class="l" style="animation-delay:0.65s" x="18" y="66.0" xml:space="preserve"><tspan fill="#E6EDF3" font-weight="700">dry-ones</tspan><tspan fill="#E6EDF3">  Dry ones  </tspan><tspan fill="#39C5CF">reads</tspan></text>
+<text class="l" style="animation-delay:0.70s" x="18" y="85.0" xml:space="preserve"><tspan fill="#E6EDF3">  all = plant.list › list.where in: $all.plants field: moisture op: &#34;&lt;&#34; value: 30</tspan></text>
+<text class="l" style="animation-delay:0.75s" x="18" y="104.0" xml:space="preserve"><tspan fill="#E6EDF3">  </tspan><tspan fill="#E6EDF3" fill-opacity="0.6">made of</tspan><tspan fill="#E6EDF3"> plant.list, list.where</tspan></text>
+<text class="l" style="animation-delay:0.80s" x="18" y="123.0" xml:space="preserve"></text>
+<text class="l" style="animation-delay:1.40s" x="18" y="142.0" xml:space="preserve"><tspan fill="#E6EDF3" fill-opacity="0.6">$ </tspan><tspan fill="#E6EDF3" font-weight="700">boldly open dry-ones</tspan></text>
+<text class="l" style="animation-delay:1.45s" x="18" y="161.0" xml:space="preserve"><tspan fill="#E6EDF3" font-weight="700">dry-ones</tspan><tspan fill="#E6EDF3">  Dry ones  </tspan><tspan fill="#39C5CF">reads</tspan></text>
+<text class="l" style="animation-delay:1.50s" x="18" y="180.0" xml:space="preserve"><tspan fill="#E6EDF3">  all = plant.list › list.where in: $all.plants field: moisture op: &#34;&lt;&#34; value: 30</tspan></text>
+<text class="l" style="animation-delay:1.55s" x="18" y="199.0" xml:space="preserve"><tspan fill="#E6EDF3">  </tspan><tspan fill="#E6EDF3" fill-opacity="0.6">made of</tspan><tspan fill="#E6EDF3"> plant.list, list.where</tspan></text>
+</svg>

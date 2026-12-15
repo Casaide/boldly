@@ -21,7 +21,7 @@ func TestPlantsExample(t *testing.T) {
 	cmd := func(args ...string) string {
 		t.Helper()
 		var out bytes.Buffer
-		if err := run(context.Background(), append([]string{"-plugins", "../../examples/plugins", "-routines", routines}, args...), &out); err != nil {
+		if err := run(context.Background(), append([]string{"-json", "-plugins", "../../examples/plugins", "-routines", routines}, args...), &out); err != nil {
 			t.Fatalf("%v: %v", args, err)
 		}
 		return out.String()
@@ -66,5 +66,19 @@ func TestServe(t *testing.T) {
 	b, _ = io.ReadAll(res.Body)
 	if !strings.Contains(string(b), `"held"`) {
 		t.Errorf("try held nothing: %s", b)
+	}
+}
+
+// On a terminal the same answers come in words: what a try would do, held back.
+func TestSaysInWords(t *testing.T) {
+	t.Setenv("TMPDIR", t.TempDir())
+	var out bytes.Buffer
+	if err := run(context.Background(), []string{"-plugins", "../../examples/plugins", "-routines", "../../examples/routines", "try", "water-dry"}, &out); err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{"read   plant.list", "would  plant.water id: basil  (held back)", "1 held back"} {
+		if !strings.Contains(out.String(), want) {
+			t.Errorf("missing %q in\n%s", want, out.String())
+		}
 	}
 }
