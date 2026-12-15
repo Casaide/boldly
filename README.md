@@ -12,7 +12,7 @@ Boldly is an engine for interfaces where every action is out in the open: it ope
 [Subroutine](https://github.com/casaide/subroutine) plugins expose what your hardware and software can do (a media server, a machine, a website) as small typed actions. Boldly answers with data about them and draws nothing, so a phone, a TV, a speaker or four buttons each decide how it looks.
 
 <p align="center">
-  <img src="docs/how-it-works.svg" alt="Plugins feed Subroutine, where actions are small typed programs; Boldly lists every action, opens one into its steps, tries it with its acts held back, runs it and saves a row as a new one; the interface on top is the host's, and isn't in this repo" width="900">
+  <img src="docs/how-it-works.svg" alt="Plugins expose what hardware and software can do through Subroutine; Boldly lists every action, opens one into its steps, tries it with its acts held back, runs it and saves a row as a new one; the interface on top is the host's, and isn't in this repo" width="900">
 </p>
 
 ## Why this exists
