@@ -1,0 +1,228 @@
+/* The banks placement: where the stations, the bank, the header (back, where you are, ⤢), the
+   Menu corner, the alerts and the status bar sit, and how big their slots are. Shared: every
+   theme that wears it (Theme.Frame = ui.Banks) gets exactly this, and draws its own look in its
+   skin.css. Only placement properties live here (TestFrameSplit); each look is its skin.css.
+   Keep the two apart when you change either. */
+@layer skin {
+html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
+html body.boldly {
+  position: fixed; inset: 0; margin: 0; min-height: 0; height: var(--vh, 100dvh);
+  display: grid; gap: 4px;
+  grid-template-columns: 80px minmax(0, 1fr);
+  /* The bay keeps a third at least; the bank and the alerts give way first, and scroll. */
+  grid-template-rows: auto minmax(36%, 1fr) max-content max-content auto; /* the bank is whole rows (below), never squeezed */
+  grid-template-areas: "corner chain" "stations bay" "stations buttons" "count alerts" "status status"
+}
+/* Frame: the Menu elbow and the header bar along the top, the status bar along the foot. */
+.corner { display: flex; }
+.corner-top { grid-area: corner; min-height: 56px; }
+.corner-bottom { grid-area: cornerb; min-height: 26px; }
+#top, #alertbar { display: contents; }
+/* The header is the top bar of the elbow: the Menu corner and the bar one height, flush, with
+   back (‹), where you are and full screen (⤢) inside the bar. No row of its own. */
+#chainrow { grid-area: chain; display: flex; flex-wrap: nowrap; gap: 4px; height: 44px; min-width: 0; align-self: start; }
+#chain { display: flex; flex-wrap: nowrap; gap: 4px; flex: 1 1 auto; min-width: 0; height: 44px; }
+#chain li { flex: none; min-width: 0; display: flex; }
+#chain li + li::before { content: none; }
+/* Split segments, as the frame's other bars: back, where you are, and ⤢ each a block of the bar. */
+#chain li.here { flex: 1 1 0; min-width: 0; }
+/* a long name wraps to two lines inside its segment */
+#chain a { display: flex; flex: 1 1 auto; height: 44px; overflow-wrap: anywhere; }
+#chain li.up a, .grow { flex: none; width: 52px; min-width: 52px; }
+#chain li.up a::before { content: none; }
+.grow { height: 44px; }
+#readouts { grid-area: status; align-self: end; height: 24px; display: flex; gap: 0; white-space: nowrap; overflow: hidden; width: auto; max-width: none; justify-self: stretch; }
+.readout { height: 100%; display: flex; gap: 4px; }
+/* Station bank down the left. */
+#stations { grid-area: stations; display: flex; flex-direction: column; gap: 4px; min-height: 0; overflow: hidden; }
+#stations::after { content: ""; flex: 1 0 18px; }
+.station { flex: 1 1 0; min-height: 44px; max-height: 72px; display: flex; flex-direction: column; }
+/* Bay: one card with a coloured tab, scrolling inside. */
+#bay { grid-area: bay; min-height: 0; overflow: auto; overscroll-behavior: contain; }
+.loader { margin-left: 12px; }
+.bay-title { margin: 0 0 6px; }
+#bay h2 { margin: 10px 0 4px; }
+.card { margin-top: 6px; }
+.card dl { display: grid; grid-template-columns: auto 1fr; gap: 0 8px; margin: 8px 0 0; }
+.card dd { margin: 0; }
+/* A film on a wide screen reads its facts across, each a short column (the base lays it out;
+   the skin's table above would otherwise stretch them over the bay). */
+@media (min-width: 60rem) {
+.item-bay:has(> .playon) > .card dl { grid-template-columns: none; column-gap: 2.5rem; }
+}
+.text { margin-top: 6px; white-space: pre-wrap; }
+.list, .tasks { gap: 0; }
+.item, .task { min-height: 44px; }
+.item .value { white-space: nowrap; }
+.chart svg { height: 90px; }
+.empty { margin: 0; }
+.empty a { display: inline-block; min-height: 44px; }
+/* Buttons inside the bay: coloured pills with black text. */
+.act button:where(:not(.box)), .back, .target, .track { min-height: 36px; }
+.item-actions .act button { min-height: 32px; }
+.act.prompt input[type=text], .field { min-height: 36px; }
+.target { min-height: 54px; }
+.track { min-height: 30px; }
+/* Button bank under the bay: two columns of coloured blocks. */
+#buttons { grid-area: buttons; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px; overflow: visible auto; min-height: 0; flex-wrap: initial; }
+.bank-head { display: block; grid-column: 1 / -1; height: 16px; white-space: nowrap; overflow: hidden; }
+.press { height: 54px; min-height: 0; display: flex; overflow: hidden; }
+/* Alerts along the bottom, the count in the lavender block beside them. */
+.alert-count { grid-area: count; display: flex; flex-direction: column; }
+.alert-rows { grid-area: alerts; display: flex; flex-direction: column; gap: 4px; min-width: 0; min-height: 0; overflow-y: auto; scrollbar-width: none; }
+.alert-rows:empty::before { content: "No alerts"; }
+.alert { display: flex; gap: 4px; min-height: 44px; }
+.alert b { flex: 0 1 auto; max-width: 45%; height: 36px; display: flex; white-space: nowrap; overflow: hidden; }
+.alert .sub { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; }
+.alert.more { min-height: 28px; }
+#stations::after { flex: 1 0 0; }
+#buttons { --row: 44px; display: flex; flex-wrap: wrap; align-content: flex-start; gap: 4px; max-height: calc(16px + 4px + 3 * var(--row) + 2 * 4px); overflow-y: auto; overscroll-behavior: contain; scroll-snap-type: y mandatory; scroll-padding-top: 20px; }
+#buttons .bank-head { flex: 1 0 100%; }
+#buttons .press { flex: 1 0 auto; min-width: 4.25rem; max-width: 100%; height: var(--row); scroll-snap-align: start; }
+/* A short screen (a phone with large text): two rows, so the bay keeps the room. */
+@media (max-height: 620px) {
+#buttons { max-height: calc(16px + 4px + 2 * var(--row) + 4px); }
+}
+.bank-head { position: sticky; top: 0; z-index: 1; }
+.task .tick button.box { width: 22px; height: 22px; min-height: 0; }
+/* The bottom elbow is the Routines button. */
+.deeper { position: static; grid-area: corner; display: flex; height: 44px; min-height: 0; }
+/* Home is the first station: the top elbow is the Menu, not a second Home. */
+html body.boldly .corner-top { display: none; }
+/* Expand, as the sketch's ring button at the bay's top right. */
+body.expanded .grow { top: max(8px, env(safe-area-inset-top)); }
+body.expanded #deeper { display: none; }
+/* A form's fields (linking an account, adding a system) show as fields: an outline to type in,
+   its label above; the submit is a press. */
+form.link :is(input, select) { min-height: 44px; }
+form.link label { margin-top: 4px; }
+form.link button { min-height: 48px; margin-top: 6px; }
+/* Wide screens: the bank stands beside the bay instead of under it. */
+@media (min-width: 1000px) {
+html body.boldly {
+    grid-template-columns: 80px minmax(0, 1fr) minmax(150px, 190px);
+    grid-template-rows: auto minmax(36%, 1fr) minmax(0, max-content) auto;
+    grid-template-areas: "corner chain chain" "stations bay buttons" "count alerts alerts" "status status status"
+}
+/* The bank stands beside the bay, one press to a row, sharing the bay's whole height. */
+#buttons, html body.boldly:has(#bay .item-bay.editing) #buttons { display: flex; flex-flow: column nowrap; max-height: none; overflow: hidden auto; scroll-snap-type: none; }
+#buttons .press, html body.boldly:has(#bay .item-bay.editing) #buttons .press { flex: 1 1 54px; min-height: 54px; max-height: 112px; height: auto; width: 100%; }
+#buttons .bank-head, html body.boldly:has(#bay .item-bay.editing) #buttons .bank-head { display: block; flex: none; }
+}
+@media (max-height: 520px) {
+.borrowed .press { min-height: 44px; }
+}
+/* The console has one look: Settings doesn't offer others. */
+.prefs fieldset.look { display: none; }
+/* Short landscape screens (the Pi): the stations scroll, Settings stays at their foot, and the
+   bank stands beside the bay as on wide screens, so the bay keeps the height. */
+#stations { overflow-y: auto; scrollbar-width: none; }
+#stations::-webkit-scrollbar { display: none; }
+.station { flex: 1 0 44px; height: auto; }
+.station-settings { position: sticky; bottom: 0; }
+@media (orientation: landscape) and (max-height: 560px) and (min-width: 560px) {
+html body.boldly {
+    grid-template-columns: 164px minmax(0, 1fr) minmax(170px, 240px);
+    grid-template-rows: auto minmax(0, 1fr) auto auto;
+    grid-template-areas: "corner chain chain" "stations bay buttons" "count alerts alerts" "status status status"
+}
+/* The bank stands beside the bay: whole presses two to a row, all of them, no scrolling. */
+#buttons, html body.boldly:has(#bay .item-bay.editing) #buttons { display: flex; flex-flow: row wrap; align-content: flex-start; max-height: none; overflow: hidden auto; scroll-snap-type: none; }
+#buttons .press, html body.boldly:has(#bay .item-bay.editing) #buttons .press { flex: 1 1 40%; height: auto; min-height: 44px; max-height: 96px; }
+#buttons { align-content: stretch; }
+#buttons .bank-head { flex: 0 0 100%; }
+/* A short bank is one column, sharing the height. */
+#buttons:not(:has(> :nth-child(7))) { flex-flow: column nowrap; }
+#buttons:not(:has(> :nth-child(7))) .bank-head { flex: none; }
+#buttons:not(:has(> :nth-child(7))) .press { flex: 1 1 44px; height: auto; min-height: 44px; max-height: 96px; width: 100%; }
+html body.boldly:has(#bay .item-bay.editing) #buttons .bank-head { display: block; }
+/* A short screen: the stations two to a row, so every one shows without scrolling; where
+     there are more than fit (an admin's, with large text) each keeps its words and the column
+     scrolls rather than cut them. */
+#stations { display: grid; grid-template-columns: 1fr 1fr; grid-auto-rows: minmax(min-content, 1fr); gap: 3px; overflow: hidden auto; }
+#stations::after { content: none; }
+.station { min-height: 0; max-height: none; }
+.station-settings { position: static; }
+#bay .headline { margin: 0 0 4px; }
+}
+.settings .danger button { min-height: 48px; }
+/* The mode row: pills like the chain's, at the right of its line. */
+#moderow { gap: 3px; }
+#moderow > button:not(.grow) { height: 44px; min-height: 44px; }
+/* Whose Boldly this is, at the top of the Home elbow, not a row of its own. */
+/* The sketch's headline: a big number, the state word, how many need a look. */
+.headline { gap: 2px 12px; margin: 2px 0 8px; }
+.alert-rows .alert b { max-width: none; flex: 0 1 auto; height: auto; min-height: 36px; }
+/* The status line is always one line of the same height: what doesn't fit leaves whole, last
+   first (the sources count and the time stay); nothing is cut mid-word. */
+#readouts { height: 24px; flex-wrap: wrap; overflow: hidden; row-gap: 24px; }
+#readouts .sources { flex: none; height: 24px; display: flex; white-space: nowrap; }
+.readout { flex: none; height: 24px; white-space: nowrap; }
+/* The alert count in its corner: the number, then each word on a line of its own. */
+.alert-count { flex-direction: column; }
+.alert-count .held { display: block; }
+.alert-count .held .sep { display: none; }
+/* Short landscape screens: the station column scrolls; say so with a visible thumb. */
+@media (max-height: 560px) {
+#stations { scrollbar-width: thin; }
+#stations::-webkit-scrollbar { display: block; width: 4px; }
+}
+.card dd .normal { margin-left: 6px; }
+/* The big word on the left, what it counts and what needs a look stacked beside it. */
+.headline { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 12px; }
+.headline .big { grid-row: 1 / span 2; }
+.headline .need::before { content: none; }
+/* A bank button's name, and under it its reading, both at its right edge. */
+.press:has(.reading) { flex-direction: column; }
+/* The alerts have a slot of a fixed size, one row: nothing below moves as alerts come and go
+   or Quiet hides some; more scroll a whole row at a time, and the count beside says how many. */
+.alert-rows { height: 44px; scroll-snap-type: y mandatory; }
+.alert-rows .alert { min-height: 44px; flex: none; scroll-snap-align: start; }
+/* The count in its corner, one row high: the number, and beside it the word and what's hidden. */
+.alert-count { display: grid; grid-template-columns: auto auto; align-content: center; column-gap: 4px; }
+.alert-count b { grid-row: span 2; align-self: center; }
+.alert-count .held { grid-column: 2; }
+/* The header is one row: back, where you are, ⤢ (see styles/boldly.css). */
+/* Menu drops down from its corner as more of the sidebar: one bank of station-sized blocks, the
+   sidebar's width or the widest word's, each label at its foot on the right, the last turning
+   the elbow. Everything else dims behind it. */
+.more-card { inset: 54px auto auto 6px; min-width: 80px; width: max-content; max-width: calc(100vw - 12px); overflow: visible; }
+.more-card #moderow { display: flex; flex-direction: column; gap: 4px; margin: 0; }
+.more-card #moderow > form { display: contents; }
+.more-card #moderow > a, .more-card #moderow > form > button { box-sizing: border-box; height: auto; min-height: 56px; margin: 0;
+  display: flex; white-space: nowrap; }
+/* Picked: the filter and letters wait at the foot, one sideways row (see styles/boldly.css). */
+/* The bank fills its rows: an odd last button takes the whole row, no empty cell beside it. */
+/* The filter waits at the foot of the bay, under the names it narrows. */
+html body.boldly .library-bar { margin-inline-start: 0; bottom: -10px; margin-bottom: -10px; }
+html body.boldly .library-bar .filter { min-height: 44px; }
+/* A list's row gives its words the room: the tick and the ⋯ take only what a thumb needs. */
+#bay .item.row { gap: 2px; }
+#bay .item.row > .act.tick, #bay .item.row > .act.tick button { min-width: 44px; width: 44px; }
+#bay .item.row > .row-menu > summary { min-width: 44px; width: 44px; }
+/* The play bars' elbow: its radius sets where the second bar starts. */
+.play-bank { --elbow-r: 22px; }
+@media (max-width: 40rem) {
+.play-bank { --elbow-r: 16px; }
+#bay .play-bank .bank-row { margin-left: calc(var(--elbow-r) + 4px); }
+}
+#bay .playon { margin: calc(-1 * var(--bay-pad-t)) calc(-1 * var(--bay-pad-r)) var(--gap) calc(-1 * var(--bay-pad-l)); }
+.play-bank :is(.play-row, .bank-row) :is(a.press, .act button, .target-chip, .track) { height: auto; min-height: var(--bar-h); }
+.offline-list summary { min-height: 44px; display: flex; }
+@media (min-width: 1000px) {
+#buttons .press, html body.boldly:has(#bay .item-bay.editing) #buttons .press { max-height: 72px; }
+}
+/* The station column gives its room to the stations: no wider than the names need, the names
+   large and filling their presses, which share the column's height with nothing left over. */
+html body.boldly { grid-template-columns: 72px minmax(0, 1fr); }
+/* Wide: the bank beside the bay has a width of its own (an implicit column sized to its words
+   would move the bay with every theme's face). */
+@media (min-width: 1000px) {
+html body.boldly { grid-template-columns: 72px minmax(0, 1fr) 160px; }
+}
+#stations::after { content: none; }
+.station { flex: 1 1 0; max-height: none; }
+@media (orientation: landscape) and (max-height: 560px) and (min-width: 560px) {
+html body.boldly { grid-template-columns: 150px minmax(0, 1fr) minmax(140px, 190px); }
+}
+}

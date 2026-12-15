@@ -1,0 +1,287 @@
+/* Phosphor: Boldly on a green screen. Green text on black, one monospaced face, rounded keys
+   drawn as outlines; the press a page is for in inverse video, with a > in front. Colour beyond
+   green is kept for what needs it: amber for a warning, red for critical and for danger, cyan
+   for a calm word.
+   Placement is shared: the banks' layout.css (skins/boldly) loads first (Theme.Frame), so every
+   station, bank, header segment, corner and alert slot sits where it does in Boldly's own look and is the
+   same size. This file is Phosphor's look only (TestFrameSplit): colour, type, outline, padding.
+   It expresses every role in docs/roles.md (TestThemesDefineEveryRole checks the tokens). */
+/* Rules sit in the skin layer, after Tailwind's utilities: a skin may restyle anything. */
+@layer skin {
+:root {
+  color-scheme: dark; --radius: 6px; --r: 6px; /* keys and boxes: rounded, as on a tube */
+  --bg: #030803; --fg: #39ff6a; --muted: #2fb350; --panel: #071209; --line: #1d5a2c;
+  --accent: #39ff6a; --ok: #39ff6a; --warn: #ffb52e; --crit: #ff5c4d;
+  /* Roles (docs/roles.md). */
+  --primary: #39ff6a; --on-primary: #021004; --secondary: #071209; --on-secondary: #39ff6a;
+  --danger: #ff5c4d; --on-danger: #160200; --info: #5fe0ff; --live: #b8ffca; --current: #b8ffca;
+  --busy: #39ff6a; --busy-bg: #39ff6a; --busy-fg: #021004;
+  --primary-weight: 700; --danger-weight: 700; --quiet-border: 1px dashed currentColor;
+  /* Chart lines and the composer's hues: shades of green, one amber, one cyan. */
+  --l0: #39ff6a; --l1: #ffb52e; --l2: #5fe0ff; --l3: #b8ffca; --l4: #2fb350; --l5: #7dff9e;
+  --peach: #b8ffca; --orange: #ffb52e; --amber: #39ff6a; --lav: #7fd99a; --peri: #5fe0ff;
+  --blue: #7dff9e; --tan: #4fcf72; --red: #ff5c4d;
+  --font: ui-monospace, "Cascadia Mono", "JetBrains Mono", "DejaVu Sans Mono", Menlo, Consolas, monospace;
+  --prose-font: var(--font); --prose: #b8ffca; --dim: #2fb350; --faint: #1f7a38; --lit: #b8ffca; --text: #b8ffca;
+  --menu-bg: #071209; --tick-mark: #021004; --bay-bg: #030803;
+  --glow: 0 0 .35em rgb(57 255 106 / .45);
+}
+:root[data-look] { color-scheme: dark; }
+/* a green screen has one look, whatever this screen asks */
+html, body { background: var(--bg); }
+html body.boldly {
+  background: var(--bg); color: var(--fg); font: 14px/1.35 var(--font); text-shadow: var(--glow);
+  -webkit-tap-highlight-color: transparent;
+  padding: max(6px, env(safe-area-inset-top)) max(6px, env(safe-area-inset-right)) 6px max(6px, env(safe-area-inset-left));
+}
+/* The tube: faint scan lines over everything, never in the way of a press. */
+body.boldly::after {
+  content: ""; position: fixed; inset: 0; z-index: 60; pointer-events: none;
+  background: repeating-linear-gradient(to bottom, rgb(0 0 0 / .18) 0 1px, transparent 1px 3px);
+}
+@media (prefers-reduced-transparency: reduce) { body.boldly::after { background: none; } }
+a { color: inherit; text-decoration: none; }
+button, input, select, textarea { font: inherit; color: inherit; }
+::selection { background: var(--fg); color: var(--bg); text-shadow: none; }
+:focus-visible { outline: 2px solid var(--current); outline-offset: 1px; }
+
+/* Keys: rounded outlines, the word at the key's left. Pressing (or the keyboard's focus)
+   brightens the outline; inverse video is kept for the one press a page is for. */
+.station, .press, .act button:where(:not(.box)), .back, .target, .track, .target-chip, .who,
+form.link button, #moderow > button:not(.grow), .more-card #moderow > a, .more-card #moderow > form > button,
+#chain a, .grow, .deeper {
+  background: var(--secondary); color: var(--on-secondary); border: 1px solid var(--line); border-radius: var(--r);
+  cursor: pointer; text-shadow: inherit; text-decoration: none;
+}
+:is(.station, .press, .act button, .back, .target, .track, .target-chip, .who, form.link button, #moderow > *, #chain a, .grow, .deeper):is(:hover, :focus-visible) { border-color: var(--fg); }
+:is(a, button):active { background: color-mix(in srgb, var(--fg) 22%, var(--bg)); }
+[aria-busy="true"] { border-style: dashed; }
+/* Where you are is lit, not inverted. */
+.station.current, .press.current, .target.current, .track.current {
+  background: color-mix(in srgb, var(--current) 16%, var(--bg)); color: var(--current); border-color: var(--current); font-weight: 700;
+}
+/* The main press is inverse video and says so twice: a > in front. */
+:is(.press, button, a).primary { text-shadow: none; border-color: var(--primary); }
+:is(.press, button, a).primary::before { content: ">\00a0"; }
+:is(.press, button, a).danger { text-shadow: none; }
+.settings .danger button { background: var(--danger); color: var(--on-danger); border-color: var(--danger); font-weight: 700; text-shadow: none; }
+
+/* The stations: a column of keys, each word at its foot. Monospace is wide, so the words are
+   a size smaller than Boldly's and a long one breaks onto the next line. */
+.station { justify-content: flex-end; align-items: flex-start; padding: 0 4px 4px 5px; font-size: 12px; line-height: 1.1; text-align: left; }
+.station .st-readout { font-size: 11px; }
+.station .st-readout.warn { color: var(--warn); }
+.station .st-readout.crit { color: var(--crit); }
+@media (orientation: landscape) and (max-height: 560px) and (min-width: 560px) {
+.station { padding: 2px 4px 3px 5px; font-size: 13px; }
+}
+/* Menu, in the bottom corner: the frame's other key, outlined in full green. */
+.deeper { align-items: center; justify-content: center; border-color: var(--fg); font-weight: 700; font-size: 14px; }
+.deeper::before { content: "\2261\00a0"; }
+/* The header: back, where you are, full screen; each its own key, the place a prompt. */
+#chain { font-size: 13px; color: var(--muted); }
+#chain a { align-items: center; padding: 0 8px; line-height: 1.1; color: var(--muted); }
+#chain li.here a { color: var(--fg); font-weight: 700; }
+#chain li.here a::before { content: "$\00a0"; color: var(--muted); }
+#chain li.up a, .grow { padding: 0; font-size: 0; color: transparent; background: var(--secondary) center / 20px 20px no-repeat; }
+#chain li.up a { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2339FF6A' stroke-width='2.5' stroke-linecap='square' stroke-linejoin='miter'%3E%3Cpath d='M15 4l-8 8 8 8'/%3E%3C/svg%3E"); }
+.grow { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2339FF6A' stroke-width='2.5' stroke-linecap='square' stroke-linejoin='miter'%3E%3Cpath d='M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7'/%3E%3C/svg%3E"); }
+
+/* The bay: one screen in a thin rule, scrolling inside. Its words start where Boldly's do (past
+   that frame's 12px spine), so every press in it sits in the same place in both themes. */
+#bay { background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 9px 11px 9px 23px; }
+body.expanded #bay { border: 0; border-radius: 0; padding: 52px 12px 12px; }
+.bay-title { font-size: 1.15rem; font-weight: 700; letter-spacing: .02em; color: var(--fg); }
+.bay-title::before { content: "> "; color: var(--muted); }
+.bay-title::after { content: "_"; animation: phosphor-cursor 1.1s steps(1) infinite; }
+@keyframes phosphor-cursor { 50% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .bay-title::after { animation: none; } }
+#bay h2 { font-size: 1rem; color: var(--fg); }
+#bay .page { font-size: 14px; color: var(--prose); }
+#bay .page :is(h1, h2, h3, h4) { font-weight: 700; color: var(--fg); }
+#bay .page h1 { font-size: 1.2rem; }
+#bay .page h2 { font-size: 1.1rem; }
+#bay .page :is(h3, h4) { font-size: 1rem; }
+#bay .page a, .empty a, .why-card a, .from .why-open { color: var(--info); }
+#bay .page th { color: var(--muted); }
+.page :is(th, td) { border-bottom-color: var(--line); }
+.page pre, .page code { color: var(--live); }
+
+/* The bank: a caption, then keys. */
+.bank-head { padding-right: 6px; font-size: 11px; line-height: 16px; text-align: right; color: var(--muted); background: var(--bg); text-transform: uppercase; letter-spacing: .08em; }
+.bank-head::before { content: "-- "; }
+.press { align-items: center; justify-content: flex-start; padding: 0 8px; font-size: 13px; line-height: 1.15; text-align: left; }
+/* The bank's keys are as wide as their words: a size smaller than Boldly's condensed face
+   would need, so the same words fill the same rows. */
+#buttons .press { padding: 0 7px; font-size: 12px; }
+.press:has(.reading) { align-items: flex-start; justify-content: center; }
+.press .reading { font-size: 11px; color: var(--muted); }
+.press .reading.warn { color: var(--warn); }
+.press .reading.crit { color: var(--crit); }
+
+/* The status line along the foot: readings in a row, split by a rule. Pressing it switches
+   sound and vibrate. */
+#readouts { background: var(--bg); color: var(--muted); border-top: 1px solid var(--line); font-size: 10px; align-items: center; justify-content: flex-end; padding-right: 6px; cursor: pointer; }
+#readouts .sources { padding-left: 4px; align-items: center; color: var(--muted); }
+.readout { padding: 0 4px; align-items: center; color: var(--muted); font-variant-numeric: tabular-nums; }
+.readout + .readout { border-left: 1px solid var(--line); }
+.readout b { color: var(--fg); }
+.readout.warn, .readout.warn b { color: var(--warn); }
+.readout.crit b { color: var(--bg); background: var(--crit); padding: 0 .25em; text-shadow: none; }
+
+/* Alerts: the count in its corner, then one row a time. A level is a colour;
+   critical is reversed. */
+.alert-count { padding: 0 6px 0 0; background: var(--bg); color: var(--muted); border: 1px solid var(--line); font-size: 11px; line-height: 1; align-items: end; justify-content: end; text-align: right; }
+.alert-count b { font-size: 22px; color: var(--fg); }
+.alert-count .held { font-size: 10px; }
+.alert-count.raised { border-color: var(--warn); color: var(--warn); }
+.alert-count.raised b { color: var(--warn); }
+.alert-rows:empty::before { color: var(--muted); font-size: 12px; padding: 12px 4px; }
+.alert-rows:empty::before { content: "-- no alerts --"; }
+.alert { align-items: center; padding: 0 6px 0 0; background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); font-size: 12px; color: var(--fg); }
+.alert b { padding: 0 6px; align-items: center; font-size: 11px; font-weight: 700; color: var(--fg); text-overflow: ellipsis; border-radius: 5px 0 0 5px; }
+.alert.warn { border-color: var(--warn); color: var(--warn); background: color-mix(in srgb, var(--warn) 8%, var(--bg)); }
+.alert.warn b { color: var(--warn); }
+.alert.crit { border-color: var(--crit); background: color-mix(in srgb, var(--crit) 10%, var(--bg)); }
+.alert.crit b { color: var(--bg); background: var(--crit); text-shadow: none; }
+.alert .sub { color: var(--muted); font-size: 12px; text-overflow: ellipsis; }
+.alert .value { color: var(--fg); font-size: 12px; }
+.alert.more { color: var(--muted); }
+.alert.held { color: var(--warn); }
+:is(.item, .alert).warn .sub { color: color-mix(in srgb, var(--warn) 70%, var(--fg)); }
+:is(.item, .alert).crit .sub { color: color-mix(in srgb, var(--crit) 55%, var(--fg)); }
+
+/* Rows. */
+.item, .task, .card { background: transparent; border-radius: 0; }
+.item, .task { border-bottom: 1px solid var(--line); padding: 0 2px; }
+.item .open { padding: 9px 0; }
+.item .label, .task .label { color: var(--fg); }
+.item .sub, .task .sub, .sub { color: var(--muted); font-size: .85rem; }
+.item .value { color: var(--fg); font-variant-numeric: tabular-nums; }
+.item.off .value { color: var(--muted); }
+.item.warn { background: color-mix(in srgb, var(--warn) 8%, var(--bg)); }
+.item.warn .label, .item.warn .value { color: var(--warn); }
+.item.crit { background: color-mix(in srgb, var(--crit) 10%, var(--bg)); }
+.item.crit .label, .item.crit .value { color: var(--crit); }
+.item.crit .label::before { content: "!\00a0"; }
+.item.playing .label::before { content: ">\00a0"; }
+.item.row { color: var(--fg); }
+.row-menu > summary { color: var(--fg); font-size: 22px; }
+.row-menu .menu { border: 1px solid var(--fg); }
+.add-bar { border-top: 1px solid var(--line); }
+.page-more > summary, html body.boldly .list > .more { color: var(--muted); }
+.task .box, .task .tick button.box { border: 1px solid var(--fg); border-radius: var(--r); background: transparent; padding: 0; }
+.task .box.ticked, .task.done .box { background: var(--fg); }
+.task.done .label { text-decoration: line-through; color: var(--muted); }
+.inline-edit input.label, .item.row .edit-label { font: inherit; color: var(--fg); }
+
+/* Numbers and facts. */
+.big { font-size: 2.25rem; line-height: 1; font-weight: 700; font-variant-numeric: tabular-nums; }
+.big .unit { font-size: 1rem; color: var(--muted); }
+.item-bay .card .big { font-size: 1.6rem; line-height: 1.1; }
+.headline { align-items: end; }
+.headline .big { color: var(--fg); }
+.headline .line { font-size: 1.1rem; line-height: 1.1; }
+.headline .need { padding-bottom: 4px; }
+.headline .need, .from { color: var(--muted); }
+.from { font-size: 12px; }
+.card.warn .big, .headline.warn .big, .headline.warn .line { color: var(--warn); }
+.card.crit .big, .headline.crit .big, .headline.crit .line { color: var(--crit); }
+.headline.ok .big, .headline.ok .line { color: var(--ok); }
+@media (orientation: landscape) and (max-height: 560px) and (min-width: 560px) {
+#bay .headline .big { font-size: 1.8rem; }
+#bay .headline .line { font-size: 1rem; }
+}
+.card dt { color: var(--muted); font-size: .85rem; border-bottom: 1px solid var(--line); padding: 3px 0; }
+.card dd { text-align: right; border-bottom: 1px solid var(--line); padding: 3px 0; color: var(--prose); }
+@media (min-width: 60rem) {
+.item-bay:has(> .playon) > .card dd { text-align: left; }
+.item-bay:has(> .playon) > .card :is(dt, dd) { border-bottom: 0; }
+}
+.card dd .normal { color: var(--muted); font-size: .8rem; }
+.card dt.bad, .card dd.bad { color: var(--warn); font-weight: 700; }
+.text { font: 14px/1.4 var(--font); color: var(--prose); }
+.chart svg { background: var(--bg); border: 1px solid var(--line); border-radius: var(--r); }
+.chart .line { stroke-width: 2; filter: drop-shadow(0 0 2px currentColor); }
+.chart figcaption { font-size: .85rem; color: var(--muted); }
+.line-0 { stroke: var(--l0); color: var(--l0); }
+.line-1 { stroke: var(--l1); color: var(--l1); }
+.line-2 { stroke: var(--l2); color: var(--l2); }
+.line-3 { stroke: var(--l3); color: var(--l3); }
+.line-4 { stroke: var(--l4); color: var(--l4); }
+.line-5 { stroke: var(--l5); color: var(--l5); }
+.video video { background: #000; }
+
+/* Buttons in the bay: the same square keys. */
+.act button:where(:not(.box)), .back, .track { padding: 0 12px; font-size: 13px; }
+.item-actions .act button { font-size: 12px; }
+.target { align-items: flex-start; text-align: left; padding: 4px 10px; font-size: 13px; }
+.target .sub { color: var(--muted); font-size: 11px; }
+.target.offline { cursor: default; opacity: .6; border-style: dashed; }
+.offline-note { color: var(--muted); font-size: .85rem; }
+.offline-list summary { color: var(--muted); font-size: 13px; cursor: pointer; align-items: center; }
+
+/* The play bars across the bay's top: Play or Continue the one inverse key; the rest outlines;
+   the filler a dim rule. --bay-pad-* say how far the bars reach past the bay's padding: to the
+   same edge as Boldly's (so they sit in the same place). */
+#bay { --bay-pad-t: 10px; --bay-pad-r: 12px; --bay-pad-l: 12px; --edge: var(--line); }
+.play-bank :is(.play-row, .bank-row) :is(a.press, .act button, .target-chip, .track) { border-radius: var(--r); padding: 0 10px; font-size: 13px; line-height: 1.1; }
+@media (max-width: 40rem) {
+.play-bank :is(.play-row, .bank-row) :is(a.press, .act button, .target-chip, .track) { padding: 0 7px; font-size: 12px; }
+}
+.play-row .primary { font-size: 15px; }
+.play-row .primary .sub { color: inherit; opacity: .75; }
+.play-bank .bar-fill { background: color-mix(in srgb, var(--fg) 10%, var(--bg)); color: var(--muted); border-radius: var(--r); }
+.play-bank .bank-label { color: var(--muted); font-size: 11px; }
+.play-row > .bar-fill::after { content: none; }
+.target-chip .sub { font-size: 11px; color: var(--muted); }
+.target-chip::after { font-size: 12px; }
+.play-bank .bank-row .track.current { background: color-mix(in srgb, var(--current) 16%, var(--bg)); color: var(--current); border-color: var(--current); }
+.play-bank .tracks > .sub { color: var(--muted); }
+
+/* Fields: an outline to type in. */
+.act input[type=text], .act select, .field, form.link :is(input, select), .filter, textarea {
+  background: var(--bg); color: var(--fg); border: 1px solid var(--line); border-radius: var(--r); caret-color: var(--fg); font: 16px var(--font);
+}
+html body.boldly .library-bar { background: var(--bg); padding: 6px 0 10px; }
+html body.boldly .library-bar .filter { padding: 0 12px; }
+form.link :is(input, select) { padding: 0 12px; }
+:is(input, select, textarea):focus { border-color: var(--fg); outline: none; }
+::placeholder { color: var(--muted); opacity: 1; }
+form.link label { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .06em; }
+form.link button { padding: 0 16px; font-size: 15px; font-weight: 700; }
+
+/* Words from Boldly: done in green, a fault in red, a calm word in cyan. */
+.flash { padding: 6px 12px; border: 1px solid var(--ok); background: var(--bg); font-size: 13px; }
+.error { padding: 6px 12px; border: 1px solid var(--crit); color: var(--crit); background: var(--bg); font-weight: 700; font-size: 13px; }
+.press-error.calm, .problem.calm, .notice, .borrowed { color: var(--info); background: color-mix(in srgb, var(--info) 8%, var(--bg)); border: 1px solid color-mix(in srgb, var(--info) 45%, var(--bg)); border-radius: var(--r); font-weight: 400; }
+.problem:not(.calm) { color: var(--crit); background: color-mix(in srgb, var(--crit) 8%, var(--bg)); border: 1px solid var(--crit); border-radius: var(--r); font-size: 13px; }
+.problem details.why summary { color: var(--info); }
+.problem details.why pre { color: var(--muted); }
+.empty { color: var(--muted); font-size: 14px; padding: 10px 2px; }
+.empty a { line-height: 44px; }
+
+/* Menu drops from its corner: a column of keys over a dimmed screen. */
+.more-card, .why-card, .targets-card { background: var(--bg); color: var(--fg); border: 1px solid var(--fg); border-radius: var(--r); }
+.more-card { padding: 0; border: 0; background: transparent; }
+.more-card::backdrop { background: rgb(0 0 0 / .7); }
+.more-card #moderow { align-items: stretch; }
+.more-card #moderow > a, .more-card #moderow > form > button { padding: 0 12px 6px 12px; align-items: flex-end; justify-content: flex-start; text-align: left; font-size: 14px; font-weight: 700; background: var(--bg); }
+.more-card #moderow .mode[aria-pressed="true"] { background: color-mix(in srgb, var(--current) 16%, var(--bg)); color: var(--current); border-color: var(--current); }
+#moderow > button:not(.grow) { padding: 0 12px; font-size: 13px; }
+.why-card h2, .why-card h3 { color: var(--fg); }
+.why-card p { font-family: var(--font); }
+
+/* Settings. */
+.prefs label { border: 1px solid var(--line); border-radius: var(--r); color: var(--fg); }
+.prefs label:has(input:checked) { background: color-mix(in srgb, var(--current) 16%, var(--bg)); border-color: var(--current); color: var(--current); }
+.prefs legend, .about dt { color: var(--muted); }
+.sources-list .item.warn .sub { color: var(--crit); }
+@media (max-height: 560px) {
+#stations { scrollbar-color: var(--line) transparent; }
+#stations::-webkit-scrollbar-thumb { background: var(--line); }
+}
+@media (max-height: 520px) {
+.borrowed .press { padding: 0 14px; }
+}
+}

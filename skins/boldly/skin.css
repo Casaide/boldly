@@ -1,0 +1,378 @@
+/* Boldly's own look, on the shared frame: run boldly with -skin skins/boldly.
+   Placement is layout.css beside this file, loaded first (shared by every theme on the banks); this file is
+   look only. What makes it Boldly's and nobody else's: the forward cut (a 45° chamfer on the
+   leading corner of every key, elbow and bar, so the frame leans forward), a warm palette of its
+   own (terracotta, rose, ivory, teal on warm black), Barlow Condensed, and sounds made in the
+   browser (skin.js). The principles stay: banks of keys, elbows framing one working bay. */
+/* Barlow Condensed (SIL Open Font License, fonts/OFL.txt) ships with the skin, so it shows offline too. */
+@font-face { font-family: "Barlow Condensed"; font-weight: 400; font-display: swap; src: url(fonts/barlow-condensed-latin-400-normal.woff2) format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: "Barlow Condensed"; font-weight: 600; font-display: swap; src: url(fonts/barlow-condensed-latin-600-normal.woff2) format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: "Barlow Condensed"; font-weight: 700; font-display: swap; src: url(fonts/barlow-condensed-latin-700-normal.woff2) format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: "Barlow Condensed"; font-weight: 400; font-display: swap; src: url(fonts/barlow-condensed-latin-ext-400-normal.woff2) format("woff2"); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: "Barlow Condensed"; font-weight: 600; font-display: swap; src: url(fonts/barlow-condensed-latin-ext-600-normal.woff2) format("woff2"); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: "Barlow Condensed"; font-weight: 700; font-display: swap; src: url(fonts/barlow-condensed-latin-ext-700-normal.woff2) format("woff2"); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+/* Rules sit in the skin layer, after Tailwind's utilities: a skin may restyle anything. */
+@layer skin {
+:root {
+  --ivory: #F3E9DA; --terra: #E8785A; --amber: #F2B33D; --rose: #D9A0A6; --slate: #9DB2D9;
+  --teal: #5CC8C0; --sand: #C8A97E; --red: #FF5C8A; --void: #120D0B; --card: #1B1412; --rule: #33261F;
+  /* The forward cut: how much each key's leading corner is chamfered, at 45°. */
+  --cut: 10px; --cut-big: 22px;
+  --font: "Barlow Condensed", "Arial Narrow", sans-serif; --prose-font: system-ui, sans-serif;
+  /* The composer's hues, from the palette. */
+  --peach: var(--sand); --tan: var(--sand); --orange: var(--terra); --blue: var(--slate); --peri: var(--teal); --lav: var(--rose);
+  --prose: #EFE6DA; --dim: #8A7A6C; --faint: #5A4C42; --lit: #FFF8EE;
+  --busy: var(--amber); --busy-bg: var(--amber); --busy-fg: var(--void);
+  --bg: var(--void); --fg: var(--ivory); --muted: #A39282; --panel: var(--card); --line: var(--rule);
+  --accent: var(--teal); --ok: var(--teal); --warn: var(--amber); --crit: var(--red);
+  /* Roles (docs/roles.md): the main press is terracotta, the colour of going; an ordinary one
+     teal, danger red; what is on or current is lit. */
+  --primary: var(--terra); --on-primary: var(--void); --secondary: var(--teal); --on-secondary: var(--void);
+  --danger: var(--red); --on-danger: var(--void); --info: var(--slate); --live: var(--teal); --current: var(--lit);
+  color-scheme: dark
+}
+html, body { background: var(--void); }
+html body.boldly {
+  font-family: var(--font); color: var(--ivory); text-transform: uppercase;
+  -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none;
+  padding: max(6px, env(safe-area-inset-top)) max(6px, env(safe-area-inset-right)) 6px max(6px, env(safe-area-inset-left))
+}
+a { color: inherit; text-decoration: none; }
+button, input { font: inherit; text-transform: uppercase; letter-spacing: .04em; }
+.corner-top { background: var(--terra); border-radius: 0; color: var(--void); font-size: 18px; font-weight: 700; align-items: flex-end; justify-content: flex-end; padding: 0 8px 6px 0; }
+.corner-bottom { background: var(--rose); border-radius: 0; }
+/* The header is the top bar of the elbow: the Menu corner and the bar one height, flush, with
+   back (‹), where you are and full screen (⤢) inside the bar. No row of its own. */
+#chainrow { align-items: stretch; padding: 0; background: transparent; }
+#chain { align-items: stretch; font-size: 15px; }
+/* Split segments, as the frame's other bars: back, where you are, and ⤢ each a block of the bar. */
+#chain li.here { font-weight: 700; }
+/* a long name wraps to two lines inside its segment */
+#chain a { align-items: center; padding: 0 10px; color: var(--terra); background: color-mix(in srgb, var(--terra) 30%, var(--void)); line-height: 1.05; border-radius: 0; }
+#chain li.up a, .grow { padding: 0; font-size: 0; color: transparent; background: color-mix(in srgb, var(--sand) 30%, var(--void)) center / 22px 22px no-repeat; }
+#chain li.up a { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23C8A97E' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M15 4l-8 8 8 8'/%3E%3C/svg%3E"); }
+.grow { border: 0; border-radius: 0; letter-spacing: 0; text-transform: none; cursor: pointer; --c: var(--slate); background-color: color-mix(in srgb, var(--slate) 26%, var(--void)); background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%239DB2D9' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7'/%3E%3C/svg%3E"); }
+body.expanded .grow { border-radius: 0; }
+#readouts { background: var(--rose); color: var(--void); font-size: 11px; align-items: center; justify-content: flex-end; padding-right: 8px; border-radius: 0; cursor: pointer; }
+.readout { padding: 0 3px; align-items: center; color: var(--void); }
+.readout + .readout { border-left: 2px solid var(--void); }
+/* A reading at warn or crit lights its segment of the bar, black on the level's colour. */
+.readout.warn { background: var(--warn); }
+.readout.crit { background: var(--crit); }
+.readout.warn b, .readout.crit b { color: var(--void); }
+#stations::after { background: color-mix(in srgb, var(--rose) 50%, var(--void)); }
+.station { padding: 0 8px 5px 0; font-size: 14px; justify-content: flex-end; align-items: flex-end; text-align: right; color: var(--void); background: var(--c, var(--sand)); border: 0; border-radius: 0; }
+.station.current { box-shadow: inset 6px 0 0 var(--lit); font-weight: 700; font-size: 15px; color: var(--void); }
+/* Each station its own colour, by place, whatever the routines call them. */
+.station:nth-child(7n+1) { --c: var(--sand); }
+.station:nth-child(7n+2) { --c: var(--ivory); }
+.station:nth-child(7n+3) { --c: var(--teal); }
+.station:nth-child(7n+4) { --c: var(--terra); }
+.station:nth-child(7n+5) { --c: var(--rose); }
+.station:nth-child(7n+6) { --c: var(--slate); }
+.station:nth-child(7n+7) { --c: var(--amber); }
+/* Bay: one card with a coloured tab, scrolling inside. */
+#bay { background: var(--card); border-left: 12px solid var(--slate); --edge: var(--slate); border-radius: 0; padding: 10px 12px; }
+.bay-title { font-size: 17px; font-weight: 600; color: var(--ivory); letter-spacing: .03em; }
+#bay h2 { font-size: 14px; color: var(--slate); }
+.card { background: transparent; padding: 0; }
+.big { font-size: 52px; line-height: 1; font-weight: 700; }
+.big .unit { font-size: 18px; color: var(--slate); }
+.card.warn .big { color: var(--warn); }
+.card.crit .big { color: var(--crit); }
+.card dt { font-size: 12px; color: var(--ivory); border-bottom: 1px solid var(--rule); padding: 3px 0; }
+.card dd { text-align: right; text-transform: none; font-size: 14px; border-bottom: 1px solid var(--rule); padding: 3px 0; color: var(--prose); }
+/* A film on a wide screen reads its facts across, each a short column (the base lays it out;
+   the skin's table above would otherwise stretch them over the bay). */
+@media (min-width: 60rem) {
+.item-bay:has(> .playon) > .card dd { text-align: left; }
+.item-bay:has(> .playon) > .card :is(dt, dd) { border-bottom: 0; }
+}
+.text { text-transform: none; font: 15px/1.3 var(--prose-font); color: var(--prose); }
+.item, .task { background: transparent; border-radius: 0; border-left: 0; border-bottom: 1px solid var(--rule); padding: 0 2px; }
+.item .open { padding: 9px 0; }
+.item .label, .task .label { text-transform: none; letter-spacing: 0; font-size: 15px; color: var(--ivory); }
+.item .sub, .task .sub, .sub { color: var(--muted); font-size: 12px; text-transform: none; }
+.item .value { color: var(--slate); font-size: 12px; }
+.item.warn .value, .item.warn .label { color: var(--warn); }
+.item.crit .value, .item.crit .label { color: var(--crit); }
+.item.playing .value { color: var(--live); }
+.item.off { opacity: .6; }
+.task .box { border: 2px solid var(--slate); border-radius: 0; background: transparent; }
+.task.done .box, .task .box.ticked { background: var(--slate); }
+.task.done .label { text-decoration: line-through; color: var(--dim); }
+.chart svg { background: var(--card); border-left: 2px solid var(--line); border-bottom: 2px solid var(--line); border-radius: 0; }
+.chart figcaption { font-size: 11px; color: var(--dim); text-transform: none; }
+.line-0 { stroke: var(--terra); color: var(--terra); }
+.line-1 { stroke: var(--teal); color: var(--teal); }
+.line-2 { stroke: var(--rose); color: var(--rose); }
+.line-3 { stroke: var(--amber); color: var(--amber); }
+.line-4 { stroke: var(--slate); color: var(--slate); }
+.line-5 { stroke: var(--sand); color: var(--sand); }
+.empty { color: var(--ivory); font-size: 15px; padding: 10px 2px; }
+.empty a { color: var(--teal); text-decoration: none; line-height: 44px; }
+.flash { background: color-mix(in srgb, var(--teal) 16%, var(--void)); border-radius: 0; color: var(--teal); padding: 6px 14px; font-size: 13px; }
+.error { background: color-mix(in srgb, var(--red) 16%, var(--void)); border-radius: 0; color: var(--red); padding: 6px 14px; font-size: 13px; text-transform: none; }
+/* Buttons inside the bay: coloured pills with black text. */
+.act button:where(:not(.box)), .back, .target, .track { border: 0; border-radius: 0; background: var(--teal); color: var(--void); padding: 0 12px; font-size: 13px; cursor: pointer; }
+.item-actions .act button { font-size: 12px; background: var(--rose); }
+.back { background: var(--slate); }
+.act.prompt input[type=text], .field { background: transparent; border: 2px solid var(--slate); border-radius: 0; color: var(--ivory); text-transform: none; font-size: 16px; }
+.target { border-radius: 0; align-items: flex-end; text-align: right; background: var(--teal); font-size: 14px; }
+.target .sub { color: var(--void); opacity: .7; font-size: 11px; }
+.target.current { box-shadow: inset 0 0 0 3px var(--lit); font-weight: 700; color: var(--void); }
+.target.offline { background: var(--void); color: var(--dim); border: 2px dashed var(--dim); opacity: 1; }
+.target.offline .sub { color: var(--dim); }
+.offline-note { color: var(--dim); font-size: 12px; text-transform: none; }
+.track { background: var(--rose); font-size: 12px; }
+.track.current { box-shadow: inset 0 0 0 2px var(--lit); font-weight: 700; color: var(--void); }
+.video video { border-radius: 0; background: var(--void); }
+.bank-head { border-radius: 0; color: var(--void); font-size: 11px; font-weight: 600; text-align: right; padding-right: 8px; line-height: 16px; background: var(--slate); }
+.press { align-items: center; justify-content: flex-end; padding: 0 8px; font-size: 14px; line-height: 1.1; text-align: right; color: var(--void); border: 0; border-radius: 0; background: var(--c, var(--slate)); }
+.press:nth-of-type(5n+1) { --c: var(--slate); }
+.press:nth-of-type(5n+2) { --c: var(--rose); }
+.press:nth-of-type(5n+3) { --c: var(--teal); }
+.press:nth-of-type(5n+4) { --c: var(--sand); }
+.press:nth-of-type(5n+5) { --c: var(--ivory); }
+.press.current { box-shadow: inset 0 0 0 3px var(--lit); font-weight: 700; color: var(--void); }
+/* Alerts along the bottom, the count in the lavender block beside them. */
+.alert-count { align-items: flex-end; padding: 6px 8px 0 0; background: var(--rose); color: var(--void); font-size: 13px; font-weight: 600; line-height: 1.1; text-align: right; }
+.alert-count b { font-size: 22px; }
+.alert-count.raised { background: var(--amber); }
+.alert-rows:empty::before { color: var(--faint); font-size: 12px; padding: 12px 4px; }
+.alert { align-items: center; padding: 0; background: transparent; border: 0; border-radius: 0; font-size: 12px; color: var(--ivory); }
+.alert b { padding: 0 8px; align-items: center; font-size: 13px; font-weight: 700; border-radius: 0; color: var(--void); background: var(--amber); text-overflow: ellipsis; }
+.alert.warn b { background: var(--warn); }
+.alert.crit b { background: var(--crit); }
+.alert .sub { color: var(--ivory); font-size: 12px; text-transform: none; text-overflow: ellipsis; }
+.alert .value { color: var(--slate); font-size: 12px; }
+.alert.more { color: var(--slate); }
+/* Press feedback in Boldly colours. */
+[aria-busy="true"] { filter: brightness(1.35); }
+a:active, button:active { filter: brightness(1.35); }
+/* Dark look (Boldly's only look): deep fills with the colour in the text. */
+.corner-top { background: color-mix(in srgb, var(--terra) 30%, var(--void)); color: var(--terra); }
+.station, .press, .target, .act button:where(:not(.box)), .back, .track { background: color-mix(in srgb, var(--c) 26%, var(--void)); color: var(--c); }
+.station.current, .press.current, .target.current, .track.current { color: var(--c); }
+.target, .act button:where(:not(.box)) { --c: var(--teal); }
+.back { --c: var(--slate); }
+.track { --c: var(--rose); }
+.item-actions .act button { --c: var(--rose); background: color-mix(in srgb, var(--c) 26%, var(--void)); }
+.target .sub { color: inherit; }
+.bank-head { background: color-mix(in srgb, var(--slate) 28%, var(--void)); color: var(--slate); }
+#stations::after { background: color-mix(in srgb, var(--rose) 20%, var(--void)); }
+.alert-count { background: color-mix(in srgb, var(--rose) 28%, var(--void)); color: var(--rose); }
+.alert-count.raised { background: color-mix(in srgb, var(--amber) 30%, var(--void)); color: var(--amber); }
+.corner-bottom { background: color-mix(in srgb, var(--rose) 28%, var(--void)); }
+#readouts { background: color-mix(in srgb, var(--rose) 28%, var(--void)); }
+.readout, .readout b { color: var(--rose); }
+.readout + .readout { border-left-color: var(--rose); }
+.alert b { background: color-mix(in srgb, var(--amber) 30%, var(--void)); color: var(--amber); }
+.alert.warn b { background: color-mix(in srgb, var(--warn) 30%, var(--void)); color: var(--warn); }
+.alert.crit b { background: color-mix(in srgb, var(--crit) 30%, var(--void)); color: var(--crit); }
+#bay { border-left-color: var(--sand); --edge: var(--sand); }
+.task .tick button.box { padding: 0; border-radius: 0; background: transparent; border: 2px solid var(--slate); }
+/* The bottom elbow is the Routines button. */
+.deeper { align-items: center; justify-content: flex-end; padding: 0 8px 0 0; border: 0; border-radius: 0; background: color-mix(in srgb, var(--terra) 30%, var(--void)); color: var(--terra); font-size: 18px; font-weight: 700; text-decoration: none; cursor: pointer; }
+.problem { border: 0; border-radius: 0; color: var(--red); background: color-mix(in srgb, var(--red) 16%, var(--void)); font-size: 13px; text-transform: none; }
+.problem.calm, .notice { color: var(--info); background: color-mix(in srgb, var(--info) 14%, var(--void)); font-weight: 400; }
+.problem details.why summary { color: var(--slate); text-transform: uppercase; }
+.problem details.why pre { color: var(--dim); }
+/* the grown bay is the whole screen; ⤡ brings the frame back */
+body.expanded #bay { background: var(--card); border-radius: 0; border-left: 0; padding: 52px 12px 12px; }
+.filter { background: transparent; border: 2px solid var(--slate); border-radius: 0; color: var(--ivory); font-family: inherit; text-transform: none; }
+/* A form's fields (linking an account, adding a system) show as fields: an outline to type in,
+   its label above; the submit is a press. */
+form.link :is(input, select) { background: var(--void); border: 2px solid var(--slate); border-radius: 0; color: var(--ivory); font-family: inherit; text-transform: none; letter-spacing: 0; font-size: 16px; padding: 0 14px; }
+form.link :is(input, select):focus { outline: 2px solid var(--ivory); outline-offset: 1px; }
+form.link input::placeholder { color: var(--dim); }
+form.link label { color: var(--terra); font-size: 13px; text-transform: uppercase; letter-spacing: .05em; }
+form.link button { --c: var(--terra); border: 0; border-radius: 0; background: var(--terra); color: var(--void); font-size: 16px; justify-content: flex-end; text-align: right; padding: 0 18px; cursor: pointer; }
+/* Lists changed in place. */
+:root { --menu-bg: var(--card); --tick-mark: var(--void); --danger: var(--red); --bay-bg: var(--card); }
+.item.row { color: var(--slate); }
+.inline-edit input.label { text-transform: none; letter-spacing: 0; font-size: 16px; color: var(--ivory); font-family: var(--prose-font); }
+.item.row > .label { text-transform: none; font-size: 16px; }
+.row-menu > summary { color: var(--ivory); font-size: 26px; }
+.item.row .edit-label { text-transform: none; letter-spacing: 0; font-size: 16px; color: var(--ivory); font-family: var(--prose-font); line-height: 1.3; }
+.row-menu .menu { border: 2px solid var(--slate); }
+.row-menu .menu .act button { border-radius: 0; }
+.add-bar { border-top: 1px solid var(--rule); }
+.page-more > summary { color: var(--slate); }
+.flash .undo button { --c: var(--amber); }
+html body.boldly.kb #bay { border-radius: 0; }
+@media (max-height: 520px) {
+.borrowed .press { padding: 0 14px; }
+}
+/* one look: dark */
+.prefs label { border-color: var(--slate); color: var(--ivory); }
+.prefs label:has(input:checked) { background: color-mix(in srgb, var(--slate) 18%, var(--void)); }
+.prefs legend { color: var(--terra); }
+.about dt { color: var(--terra); }
+.station-settings { --c: var(--rose); box-shadow: 0 -4px 0 var(--void); }
+@media (orientation: landscape) and (max-height: 560px) and (min-width: 560px) {
+.station { padding-block: 2px; line-height: 1.05; }
+.station-settings { box-shadow: none; }
+/* The count in one line's room, so the list has the height. */
+#bay .headline .big { font-size: 34px; }
+#bay .headline .line { font-size: 16px; }
+}
+.settings .danger button { background: var(--red); color: var(--void); font-weight: 700; }
+.sources-list .item.warn .sub { color: var(--red); }
+#moderow > button:not(.grow) { padding: 0 14px; border: 0; border-radius: 0; background: color-mix(in srgb, var(--c, var(--rose)) 26%, var(--void)); color: var(--c, var(--rose)); font-size: 14px; }
+#moderow .mode { --c: var(--sand); }
+#moderow .mode[aria-pressed=true] { background: var(--teal); color: var(--void); }
+.why-card h3 { color: var(--terra); }
+.why-card { background: var(--void); color: var(--ivory); border: 2px solid var(--slate); border-radius: 0; }
+.why-card h2 { color: var(--terra); }
+.why-card p { text-transform: none; letter-spacing: 0; font-family: var(--prose-font); }
+.why-card a { color: var(--teal); }
+.alert.held { color: var(--amber); }
+/* The bay's spine takes the current station's colour. */
+body:has(.station.current:nth-child(7n+1)) #bay { border-left-color: var(--sand); --edge: var(--sand); }
+body:has(.station.current:nth-child(7n+2)) #bay { border-left-color: var(--ivory); --edge: var(--ivory); }
+body:has(.station.current:nth-child(7n+3)) #bay { border-left-color: var(--teal); --edge: var(--teal); }
+body:has(.station.current:nth-child(7n+4)) #bay { border-left-color: var(--terra); --edge: var(--terra); }
+body:has(.station.current:nth-child(7n+5)) #bay { border-left-color: var(--rose); --edge: var(--rose); }
+body:has(.station.current:nth-child(7n+6)) #bay { border-left-color: var(--slate); --edge: var(--slate); }
+body:has(.station.current:nth-child(7n+7)) #bay { border-left-color: var(--amber); --edge: var(--amber); }
+body:has(.station-settings.current) #bay { border-left-color: var(--rose); --edge: var(--rose); }
+/* Dark look: the status line in the console's colour, fills deep enough for their text. */
+#readouts .sources { color: var(--rose); }
+.station { background: color-mix(in srgb, var(--c) 20%, var(--void)); }
+.headline .big { font-size: 56px; font-weight: 700; color: var(--ivory); }
+.headline .need { font-size: 15px; color: var(--ivory); }
+.headline.warn .big, .headline.warn .line { color: var(--warn); }
+.headline.crit .big, .headline.crit .line { color: var(--crit); }
+.headline.ok .big { color: var(--teal); }
+.from { color: var(--rose); font-size: 12px; letter-spacing: .03em; }
+.alert-rows .alert .value { font-size: 14px; padding-right: 6px; }
+#readouts .sources { padding-left: 6px; align-items: center; }
+.readout { font-variant-numeric: tabular-nums; }
+/* The alert count in its corner: the number, then each word on a line of its own. */
+.alert-count { align-items: flex-end; justify-content: flex-end; line-height: 1.05; }
+.alert-count .held { font-size: 11px; }
+.headline .line { font-size: 22px; color: var(--ivory); }
+.headline.ok .big, .headline.ok .line { color: var(--teal); }
+/* Short landscape screens: the station column scrolls; say so with a visible thumb. */
+@media (max-height: 560px) {
+#stations { scrollbar-color: var(--rose) transparent; }
+#stations::-webkit-scrollbar-thumb { background: var(--rose); }
+}
+.card dd .normal { color: var(--muted); font-size: 11px; }
+.card dt.bad, .card dd.bad { color: var(--amber); }
+/* The big word on the left, what it counts and what needs a look stacked beside it. */
+.headline { align-items: end; }
+.headline .line { font-size: 20px; line-height: 1.1; }
+.headline .need { font-size: 15px; line-height: 1.2; padding-bottom: 4px; }
+/* A bank button's name, and under it its reading, both at its right edge. */
+.press:has(.reading) { align-items: flex-end; justify-content: center; }
+.press .reading { font-size: 12px; letter-spacing: .03em; color: inherit; }
+.press .reading.warn { color: var(--warn); }
+.press .reading.crit { color: var(--crit); }
+/* The count in its corner, one row high: the number, and beside it the word and what's hidden. */
+.alert-count { justify-content: end; padding: 0 8px 0 0; line-height: 1; }
+.alert-count b { font-size: 26px; }
+.alert-count .held { font-size: 11px; }
+/* The header is one row: back, where you are, ⤢ (see styles/boldly.css). */
+/* Menu drops down from its corner as more of the sidebar: one bank of station-sized blocks, the
+   sidebar's width or the widest word's, each label at its foot on the right, the last turning
+   the elbow. Everything else dims behind it. */
+.more-card { padding: 0; border: 0; border-radius: 0; background: transparent; color: inherit; }
+.more-card::backdrop { background: rgb(18 13 11 / .7); }
+.more-card #moderow { align-items: stretch; }
+.more-card #moderow > a, .more-card #moderow > form > button { --c: var(--sand); padding: 0 10px 6px 28px; border: 0; border-radius: 0; align-items: flex-end; justify-content: flex-end; text-align: right; font-size: 16px; font-weight: 700; text-decoration: none;
+  background: color-mix(in srgb, var(--c) 26%, var(--void)); color: var(--c); }
+.more-card #moderow .who { --c: var(--ivory); }
+.more-card #moderow .mode { --c: var(--amber); }
+.more-card #moderow .mode[aria-pressed="true"] { --c: var(--terra); box-shadow: inset 6px 0 0 var(--c); }
+.more-card #moderow .routines { --c: var(--rose); }
+.more-card #moderow > :last-child, .more-card #moderow > form:last-child > button { border-radius: 0; }
+.from .why-open { color: var(--slate); text-transform: uppercase; }
+/* Picked: the filter and letters wait at the foot, one sideways row (see styles/boldly.css). */
+/* The bank fills its rows: an odd last button takes the whole row, no empty cell beside it. */
+/* The filter waits at the foot of the bay, under the names it narrows. */
+html body.boldly .library-bar { background: var(--card); padding: 6px 0 10px; }
+html body.boldly .library-bar .filter { padding: 0 14px; }
+html body.boldly .list > .more { color: var(--slate); }
+/* A page of notes: prose, not the frame's capitals. */
+#bay .page { text-transform: none; letter-spacing: 0; font-size: 16px; color: var(--text, #e8dcc8); }
+#bay .page :is(h1, h2, h3, h4) { text-transform: uppercase; color: var(--ivory); font-weight: 700; }
+#bay .page h1 { font-size: 22px; }
+#bay .page h2 { font-size: 19px; color: var(--terra); }
+#bay .page :is(h3, h4) { font-size: 17px; color: var(--rose); }
+#bay .page p, #bay .page li, #bay .page td { text-transform: none; font-size: 16px; }
+#bay .page th { color: var(--slate); font-size: 14px; text-transform: uppercase; }
+#bay .page a { color: var(--teal); }
+#bay .page code { font-size: 14px; color: var(--sand); }
+#bay .item.row > .row-menu > summary { padding-inline: 0; text-align: center; }
+/* The play bars in the frame's colours: the filler is the bay's edge; Play or Continue the
+   primary; Restart peach; where it plays the secondary blue; marks lilac, Previous and Next
+   periwinkle, tracks lilac with the current one lit. Every segment solid, words black. */
+#bay:has(> .item-bay > .playon) { border-top-left-radius: 0; }
+#bay { --bay-pad-t: 10px; --bay-pad-r: 12px; --bay-pad-l: 12px; }
+.play-bank :is(.play-row, .bank-row) :is(a.press, .act button, .target-chip, .track) { color: var(--void); box-shadow: none; filter: none; font-weight: 600; letter-spacing: .05em; padding: 0 14px; font-size: 14px; }
+@media (max-width: 40rem) {
+.play-bank :is(.play-row, .bank-row) :is(a.press, .act button, .target-chip, .track) { padding: 0 10px; font-size: 13px; letter-spacing: .02em; }
+}
+.play-bank :is(.play-row, .bank-row) .act button:where(:not(.box)) { border-radius: 0; }
+.play-bank .bank-row > .act:last-child button:where(:not(.box)) { border-radius: 0; }
+.play-row .primary { background: var(--primary); color: var(--on-primary); }
+.play-row .primary .sub { color: inherit; opacity: .7; }
+.play-row .restart .press, .play-row > a.restart { background: var(--ivory); }
+.play-row .target-chip { background: var(--slate); color: var(--void); }
+.play-row .target-chip .sub { color: var(--void); opacity: .75; font-size: 11px; font-weight: 400; }
+/* The second bar's presses are quieter than the play bar: deep fills, the colour in the words. */
+.play-bank .bank-row .act button, .play-bank .bank-row a.press { --c: var(--rose); background: color-mix(in srgb, var(--c) 26%, var(--void)); color: var(--c); }
+.play-bank .bank-row a.sibling { --c: var(--slate); }
+.play-bank .bank-row .track { --c: var(--rose); background: color-mix(in srgb, var(--c) 26%, var(--void)); color: var(--c); }
+.play-bank .bank-row .track { border-radius: 0; }
+.play-bank .bank-row .track:last-child { border-radius: 0; }
+.play-bank .bank-row .track.current { background: var(--rose); color: var(--void); }
+.play-bank .tracks > .sub { color: var(--rose); }
+.bank-row .bar-fill .bank-label { font-size: 12px; }
+.targets-card { background: var(--void); border: 2px solid var(--teal); border-radius: 0; color: var(--ivory); }
+.offline-list summary { color: var(--dim); font-size: 14px; text-transform: uppercase; cursor: pointer; align-items: center; }
+/* An item on a wide bay is laid out by the base (styles/boldly.css): this skin only colours it. */
+.item-bay .card .big { font-size: 30px; line-height: 1.1; }
+.station { font-size: 17px; line-height: 1.05; padding: 0 7px 6px 0; }
+.station.current { font-size: 17px; }
+.station .st-readout { font-size: 12px; }
+@media (orientation: landscape) and (max-height: 560px) and (min-width: 560px) {
+.station { font-size: 17px; padding: 0 6px 4px 0; }
+#buttons .press { font-size: 16px; }
+}
+
+/* The forward cut. Every key leans forward: its top-right corner chamfered at 45°. The elbows
+   that frame the bay are cut on their outer corner instead. Clip paths cut the focus ring too,
+   so a focused key draws its ring inside itself. */
+:is(.station, .press, .target, .track, .act button:where(:not(.box)), .back, .grow, #chain a, .flash, .error, .problem, .borrowed, form.link button, #moderow > button, .more-card #moderow > a, .more-card #moderow > form > button, .alert-count, #readouts) {
+  clip-path: polygon(0 0, calc(100% - var(--cut)) 0, 100% var(--cut), 100% 100%, 0 100%);
+}
+.alert b { clip-path: polygon(var(--cut) 0, 100% 0, 100% 100%, 0 100%, 0 var(--cut)); }
+:is(.corner-top, .deeper) { clip-path: polygon(var(--cut-big) 0, 100% 0, 100% 100%, 0 100%, 0 var(--cut-big)); }
+.corner-bottom, .more-card #moderow > :last-child, .more-card #moderow > form:last-child > button { clip-path: polygon(0 0, 100% 0, 100% 100%, var(--cut-big) 100%, 0 calc(100% - var(--cut-big))); }
+#bay:has(> .item-bay > .playon) { clip-path: polygon(var(--cut-big) 0, 100% 0, 100% 100%, 0 100%, 0 var(--cut-big)); }
+body.expanded #bay { clip-path: none; }
+/* Play, the one press a page is for, cuts deepest. */
+.play-row .primary { clip-path: polygon(0 0, calc(100% - var(--cut-big)) 0, 100% var(--cut-big), 100% 100%, 0 100%); }
+/* Inside a bar the segments sit flush; only the bar's last segment leans. */
+.play-bank :is(.play-row, .bank-row) > :not(:last-child) :is(a.press, .act button, .target-chip, .track),
+.play-bank :is(.play-row, .bank-row) > :is(a.press, .target-chip, .track):not(:last-child) { clip-path: none; }
+:is(.station, .press, .target, .track, .act button, .back, .grow, #chain a, .corner-top, .deeper, form.link button):focus-visible { outline: 3px solid var(--lit); outline-offset: -3px; }
+/* Where you are: a bar of light along the key's foot, not the frame's side stripe. */
+.station.current { box-shadow: inset 0 -5px 0 var(--lit); }
+.more-card #moderow .mode[aria-pressed="true"] { box-shadow: inset 0 -5px 0 var(--c); }
+/* The play bars: their inner elbow is a chamfer too, and the bar's last segment leans. */
+.play-row > .bar-fill::after { background: linear-gradient(to bottom right, var(--edge, var(--line)) 50%, transparent calc(50% + .5px)); }
+.play-row .target-chip { border-radius: 0; clip-path: polygon(0 0, calc(100% - var(--cut)) 0, 100% var(--cut), 100% 100%, 0 100%); }
+.play-bank .bank-row > .act:last-child button:where(:not(.box)), .play-bank .bank-row .track:last-child { border-radius: 0; }
+}
+.borrowed { color: var(--amber); background: color-mix(in srgb, var(--amber) 14%, var(--void)); border-radius: 0; }
+
+/* The composer's keys cut like every other key here: the last of a row, the step bar and
+   the soft keys at the ends. */
+.composer .cmp-keys > :nth-child(3n), .composer .cmp-softkey.keep, .composer .cmp-pill { clip-path: polygon(0 0, calc(100% - var(--cut)) 0, 100% var(--cut), 100% 100%, 0 100%); }
+.composer .cmp-keys > :nth-child(3n+1), .composer .cmp-softkey.leave, .composer .vs-step { clip-path: polygon(var(--cut) 0, 100% 0, 100% 100%, 0 100%, 0 var(--cut)); }
+.composer .vs-tab:last-child, .composer .vs-offer:last-child, .composer .vs-padkey.set { clip-path: polygon(0 0, calc(100% - var(--cut)) 0, 100% var(--cut), 100% 100%, 0 100%); }
+.composer .vs-offer:first-child { clip-path: polygon(var(--cut) 0, 100% 0, 100% 100%, 0 100%, 0 var(--cut)); }
