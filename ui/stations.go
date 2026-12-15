@@ -4,6 +4,8 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"math"
+	"strconv"
 	"sync"
 	"time"
 
@@ -128,7 +130,7 @@ func summary(v view.View) StationReadout {
 	case view.KindChart:
 		if len(v.Chart.Lines) > 0 && len(v.Chart.Lines[0].Values) > 0 {
 			l := v.Chart.Lines[0]
-			return StationReadout{Text: fmt.Sprintf("%.3g%s", l.Values[len(l.Values)-1], v.Chart.Unit)}
+			return StationReadout{Text: figures(l.Values[len(l.Values)-1]) + v.Chart.Unit}
 		}
 	}
 	if len(states) == 0 {
@@ -156,4 +158,13 @@ func summary(v view.View) StationReadout {
 		return StationReadout{Text: fmt.Sprint(v.List.Total)} // all there are, not one page
 	}
 	return StationReadout{Text: fmt.Sprint(len(states))}
+}
+
+// figures is x in three significant figures, or as a whole number once it has more digits
+// than that, so a readout never reads 1.52e+04.
+func figures(x float64) string {
+	if math.Abs(x) >= 1000 {
+		return strconv.FormatFloat(math.Round(x), 'f', 0, 64)
+	}
+	return strconv.FormatFloat(x, 'g', 3, 64)
 }
