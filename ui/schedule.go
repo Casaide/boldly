@@ -31,7 +31,7 @@ type schedule struct {
 // those due.
 func (u *UI) Schedule(ctx context.Context, tick time.Duration) {
 	for {
-		go u.tick(ctx, u.opts.Now())
+		go u.Tick(ctx, u.opts.Now())
 		select {
 		case <-ctx.Done():
 			return
@@ -48,11 +48,12 @@ type due struct {
 	r      *routine.Routine
 }
 
-// tick runs every routine that starts by itself and is due at now: shared ones (the
+// Tick runs every routine that starts by itself and is due at now: shared ones (the
 // adapters' and the shared folders') once, as Boldly itself; a person's own, from their
 // folder, as them. It returns when those runs have ended. One still running from an
-// earlier tick isn't started again.
-func (u *UI) tick(ctx context.Context, now time.Time) {
+// earlier Tick isn't started again. Schedule calls it every interval; a test or a host with
+// its own clock can call it directly.
+func (u *UI) Tick(ctx context.Context, now time.Time) {
 	var wg sync.WaitGroup
 	for _, d := range u.dueAt(now) {
 		wg.Add(1)
