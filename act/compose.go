@@ -359,6 +359,17 @@ func (e *Engine) Press(ctx context.Context, at At, p Press) (At, error) {
 	return at, fmt.Errorf("no press called %q", p.Op)
 }
 
+// Reopen is a composer on a routine here, to change it: saving keeps it under its name.
+func (e *Engine) Reopen(name string) (At, error) {
+	set, _ := e.Routines()
+	r := get(set, name)
+	if r == nil {
+		return At{}, fmt.Errorf("%s: %w", name, ErrUnknown)
+	}
+	d := compose.Draft{Title: r.Title, Every: r.EveryText(), On: r.On, Item: r.Item, Steps: r.Steps(), Params: r.ParamNames()}
+	return At{Cursor: strconv.Itoa(len(d.Steps))}.with(d), nil
+}
+
 // RunDraft does the row at at for real, once: its acts are done.
 func (e *Engine) RunDraft(ctx context.Context, at At) (any, error) {
 	d, _ := clean(at)

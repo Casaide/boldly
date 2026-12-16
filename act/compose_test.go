@@ -72,6 +72,9 @@ func TestCompose(t *testing.T) {
 	if c := e.Compose(ctx, at); !c.Saved {
 		t.Fatal("doesn't say it's saved")
 	}
+	if again, err := e.Reopen("my.water-basil"); err != nil || e.Compose(ctx, again).Says != c.Says {
+		t.Fatalf("reopened: %+v %v", again, err)
+	}
 	if _, err := e.RunDraft(ctx, at); err != nil {
 		t.Fatal(err)
 	}
