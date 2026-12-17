@@ -233,6 +233,7 @@ func (e *Engine) Compose(ctx context.Context, at At) Composed {
 			values[p] = x.Value
 			if vb, ok := cat.Verb(x.Verb); ok && vb.Tier != "act" {
 				s.View = describe(cat, x.Verb, x.Value)
+				s.Picture = picture(cat, d, p, x.Value)
 			}
 		}
 		c.Steps = append(c.Steps, s)
@@ -727,4 +728,23 @@ func clip(s string, n int) string {
 		return string(r[:n-1]) + "…"
 	}
 	return s
+}
+
+// picture is what the step at path gave, drawn by what it is: what its items are comes
+// from the name it gave, which a list part carries over from what came in.
+func picture(cat *routine.Catalog, d compose.Draft, path string, v any) *compose.Picture {
+	as, _ := d.Step(path)["as"].(string)
+	var ent routine.Entity
+	items := ""
+	for _, n := range d.Scope(cat, nextGap(path)) {
+		if n.Name == as && as != "" {
+			ent, _ = cat.Entity(n.Entity)
+			items = n.Items
+		}
+	}
+	p := compose.PictureOf(v, items, ent)
+	if p.Kind == "" {
+		return nil
+	}
+	return &p
 }

@@ -2,6 +2,7 @@ package act
 
 import (
 	"context"
+	"github.com/casaide/subroutine/compose"
 	"os"
 	"path/filepath"
 	"slices"
@@ -121,5 +122,32 @@ func TestExamples(t *testing.T) {
 		if x.Title == "" || len(c.Parts) < 2 || c.Title != "" {
 			t.Errorf("%s: %+v", x.Name, c)
 		}
+	}
+}
+
+// Each step's value comes drawn by what it is: a list part keeps what its items are, and a
+// count is one number, a readout.
+func TestComposePictures(t *testing.T) {
+	e := engine(t)
+	ctx := context.Background()
+	at, err := e.Press(ctx, At{}, Press{Op: "put", Key: "plant.list"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, key := range []string{"list.first", "list.count"} {
+		if at, err = e.Press(ctx, at, Press{Op: "put", Key: key}); err != nil {
+			t.Fatal(key, err)
+		}
+	}
+	c := e.Compose(ctx, at)
+	kinds := map[string]*compose.Picture{}
+	for _, s := range c.Steps {
+		kinds[s.Verb] = s.Picture
+	}
+	if p := kinds["list.first"]; p == nil || len(p.Marks) != 1 || p.Marks[0].Label == "" {
+		t.Errorf("list.first: %+v", p)
+	}
+	if p := kinds["list.count"]; p == nil || p.Kind != "readout" || p.Number == nil || *p.Number != 1 {
+		t.Errorf("list.count: %+v says %q", p, c.Says)
 	}
 }
