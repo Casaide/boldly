@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 	"slices"
 	"testing"
+	"testing/fstest"
 )
 
 // A row is put together a press at a time: what fits comes first, a step's blank opens
@@ -92,5 +93,24 @@ func TestComposeCleans(t *testing.T) {
 	c := engine(t).Compose(context.Background(), At{Draft: "{broken", Cursor: "../x", Step: "<b>", Field: "x y"})
 	if c.At != (At{Cursor: "0"}) {
 		t.Fatalf("%+v", c.At)
+	}
+}
+
+// The examples that only need what is here are offered, each opening as a row that runs.
+func TestExamples(t *testing.T) {
+	e := engine(t)
+	e.ExampleFiles = fstest.MapFS{
+		"dry.cue":   {Data: []byte("// The plants under 30% wet.\nname: \"dry\"\ntitle: \"Dry plants\"\nsteps: [{call: \"plant.list\", as: \"all\"}, {call: \"list.where\", with: {in: \"$all.plants\", field: \"moisture\", op: \"<\", value: 30}, as: \"dry\"}]\n")},
+		"radio.cue": {Data: []byte("name: \"radio\"\ntitle: \"Radio\"\nsteps: [{call: \"radio.scan\"}]\n")},
+	}
+	xs := e.Examples()
+	if len(xs) != 1 || xs[0].Name != "dry" || xs[0].About != "The plants under 30% wet." {
+		t.Fatalf("examples: %+v", xs)
+	}
+	for _, x := range xs {
+		c := e.Compose(context.Background(), x.At)
+		if x.Title == "" || len(c.Parts) < 2 || c.Title != "" {
+			t.Errorf("%s: %+v", x.Name, c)
+		}
 	}
 }

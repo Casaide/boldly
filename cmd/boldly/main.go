@@ -160,6 +160,7 @@ func engine(ctx context.Context, plugins, routines string, withDemo bool) (*act.
 //	POST /actions/NAME/run     run, with the args as the body
 //	POST /actions/NAME/look    look, with the args as the body
 //	POST /actions              save, the body {"title": …, "line": …}
+//	GET  /compose/examples     rows to start from, each with the "at" to compose it
 //	POST /compose              compose a row a press at a time: {"at": …, "press": {"op": …}}
 func handler(e *act.Engine) http.Handler {
 	mux := http.NewServeMux()
@@ -222,6 +223,9 @@ func handler(e *act.Engine) http.Handler {
 	// A row put together a press at a time: send where the composer is, and a press or
 	// none; back comes where it is now, what it reads as and what fits. Run and save take
 	// the row as it is.
+	mux.HandleFunc("GET /compose/examples", func(w http.ResponseWriter, r *http.Request) {
+		reply(w, e.Examples(), nil)
+	})
 	mux.HandleFunc("POST /compose", func(w http.ResponseWriter, r *http.Request) {
 		var s struct {
 			At    act.At     `json:"at"`

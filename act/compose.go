@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io/fs"
 	"maps"
 	"os"
 	"path/filepath"
@@ -357,6 +358,56 @@ func (e *Engine) Press(ctx context.Context, at At, p Press) (At, error) {
 		return at.with(d), nil
 	}
 	return at, fmt.Errorf("no press called %q", p.Op)
+}
+
+// Example is a row to start from, to see how one is made.
+type Example struct {
+	Name  string `json:"name"`
+	Title string `json:"title"`
+	About string `json:"about,omitempty"` // what it does
+	At    At     `json:"at"`              // a composer on it
+}
+
+// Examples are the host's examples (ExampleFiles), then Subroutine's, each whose actions
+// are all here, ready to open in a composer: one that needs a source this host hasn't got
+// is left out, and so is one named like an example before it.
+func (e *Engine) Examples() []Example {
+	cat := e.Host.Catalog()
+	var xs []compose.Example
+	if e.ExampleFiles != nil {
+		files, _ := fs.Glob(e.ExampleFiles, "*.cue")
+		for _, f := range files {
+			src, err := fs.ReadFile(e.ExampleFiles, f)
+			if err != nil {
+				continue
+			}
+			d, err := compose.FromSource(src)
+			if err != nil {
+				continue
+			}
+			about, _, _ := strings.Cut(string(src), "\n")
+			xs = append(xs, compose.Example{Name: strings.TrimSuffix(f, ".cue"), Title: d.Title, About: strings.TrimSpace(strings.TrimPrefix(about, "//")), Source: src})
+		}
+	}
+	xs = append(xs, compose.Examples()...)
+	var out []Example
+	seen := map[string]bool{}
+	for _, x := range xs {
+		if seen[x.Name] {
+			continue
+		}
+		seen[x.Name] = true
+		if _, bad := cat.LoadEach(map[string][]byte{x.Name + ".cue": x.Source}); len(bad) > 0 {
+			continue
+		}
+		d, err := compose.FromSource(x.Source)
+		if err != nil {
+			continue
+		}
+		d.Title = "" // a copy to change: saving it asks for a name of its own
+		out = append(out, Example{Name: x.Name, Title: x.Title, About: x.About, At: At{Cursor: strconv.Itoa(len(d.Steps))}.with(d)})
+	}
+	return out
 }
 
 // Reopen is a composer on a routine here, to change it: saving keeps it under its name.
