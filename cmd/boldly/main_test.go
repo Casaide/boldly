@@ -72,6 +72,11 @@ func TestServe(t *testing.T) {
 	if res.StatusCode != 200 || !strings.Contains(string(b), `"kind":"list"`) {
 		t.Errorf("look: %s %s", res.Status, b)
 	}
+	res, _ = srv.Client().Post(srv.URL+"/compose", "application/json", strings.NewReader(`{"press":{"op":"put","key":"radio.scan"}}`))
+	b, _ = io.ReadAll(res.Body)
+	if res.StatusCode != 200 || !strings.Contains(string(b), `"radio.scan"`) || !strings.Contains(string(b), `"fits"`) {
+		t.Errorf("compose: %s %s", res.Status, b)
+	}
 }
 
 // On a terminal the same answers come in words: what a try would do, held back.

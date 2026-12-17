@@ -160,6 +160,7 @@ func engine(ctx context.Context, plugins, routines string, withDemo bool) (*act.
 //	POST /actions/NAME/run     run, with the args as the body
 //	POST /actions/NAME/look    look, with the args as the body
 //	POST /actions              save, the body {"title": …, "line": …}
+//	POST /compose              compose a row a press at a time: {"at": …, "press": {"op": …}}
 func handler(e *act.Engine) http.Handler {
 	mux := http.NewServeMux()
 	reply := func(w http.ResponseWriter, v any, err error) {
@@ -217,6 +218,38 @@ func handler(e *act.Engine) http.Handler {
 		}
 		v, err := e.Save(s.Title, s.Line)
 		reply(w, v, err)
+	})
+	// A row put together a press at a time: send where the composer is, and a press or
+	// none; back comes where it is now, what it reads as and what fits. Run and save take
+	// the row as it is.
+	mux.HandleFunc("POST /compose", func(w http.ResponseWriter, r *http.Request) {
+		var s struct {
+			At    act.At     `json:"at"`
+			Press *act.Press `json:"press"`
+		}
+		if err := body(r, &s); err != nil {
+			reply(w, nil, err)
+			return
+		}
+		at := s.At
+		if s.Press != nil {
+			var err error
+			switch s.Press.Op {
+			case "run":
+				v, err := e.RunDraft(r.Context(), at)
+				reply(w, map[string]any{"result": v}, err)
+				return
+			case "save":
+				v, err := e.SaveDraft(at)
+				reply(w, v, err)
+				return
+			}
+			if at, err = e.Press(r.Context(), at, *s.Press); err != nil {
+				reply(w, nil, err)
+				return
+			}
+		}
+		reply(w, e.Compose(r.Context(), at), nil)
 	})
 	return mux
 }
