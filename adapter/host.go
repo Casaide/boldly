@@ -331,3 +331,26 @@ func (h *Host) Sources(ctx context.Context) (ok, all int) {
 	}
 	return ok, len(list)
 }
+
+// Plugins are the manifests of the plugins in the catalog, by name: what another Boldly
+// needs to offer them as its own (package remote). Plugins left out are not among them.
+func (h *Host) Plugins(ctx context.Context) ([]plugin.Manifest, error) {
+	if h.runner == nil {
+		return nil, nil
+	}
+	in := map[string]bool{}
+	for _, a := range h.Catalog().Adapters() {
+		in[a.Name] = true
+	}
+	ms, err := h.runner.List(ctx)
+	if err != nil {
+		return nil, err
+	}
+	out := ms[:0]
+	for _, m := range ms {
+		if in[m.Name] {
+			out = append(out, m)
+		}
+	}
+	return out, nil
+}
