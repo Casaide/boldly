@@ -9,6 +9,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io/fs"
 	"maps"
 	"os"
 	"path/filepath"
@@ -31,6 +32,9 @@ type Engine struct {
 	// like a brought routine takes its place, and a later folder's over an earlier one's.
 	// Save writes to the first.
 	Dirs []string
+	// ExampleFiles are routine files (*.cue) to start a row from, beside Subroutine's own:
+	// the host's examples, made for its sources. Each opens in a composer as a copy.
+	ExampleFiles fs.FS
 }
 
 // Action is one thing that can be done: a plugin's verb, or a routine of other actions.
