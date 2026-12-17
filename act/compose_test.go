@@ -104,8 +104,17 @@ func TestExamples(t *testing.T) {
 		"radio.cue": {Data: []byte("name: \"radio\"\ntitle: \"Radio\"\nsteps: [{call: \"radio.scan\"}]\n")},
 	}
 	xs := e.Examples()
-	if len(xs) != 1 || xs[0].Name != "dry" || xs[0].About != "The plants under 30% wet." {
+	if len(xs) < 3 || xs[0].Name != "dry" || xs[0].About != "The plants under 30% wet." || len(xs[0].Needs) != 0 {
 		t.Fatalf("examples: %+v", xs)
+	}
+	i := slices.IndexFunc(xs, func(x Example) bool { return x.Name == "radio" })
+	if i < 0 || !slices.Equal(xs[i].Needs, []string{"radio.scan"}) {
+		t.Fatalf("radio: %+v", xs)
+	}
+	for _, x := range xs[i:] {
+		if len(x.Needs) == 0 {
+			t.Errorf("%s runs here but comes after one that doesn't", x.Name)
+		}
 	}
 	for _, x := range xs {
 		c := e.Compose(context.Background(), x.At)

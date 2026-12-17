@@ -366,11 +366,14 @@ type Example struct {
 	Title string `json:"title"`
 	About string `json:"about,omitempty"` // what it does
 	At    At     `json:"at"`              // a composer on it
+	// Needs are the actions it calls that nothing here answers ("radio.scan"): it opens,
+	// to read and change, but won't run until a source brings them.
+	Needs []string `json:"needs,omitempty"`
 }
 
-// Examples are the host's examples (ExampleFiles), then Subroutine's, each whose actions
-// are all here, ready to open in a composer: one that needs a source this host hasn't got
-// is left out, and so is one named like an example before it.
+// Examples are the host's examples (ExampleFiles), then Subroutine's, each ready to open
+// in a composer, those that run here first. One that calls actions nothing here answers
+// says which in Needs; one named like an example before it is left out.
 func (e *Engine) Examples() []Example {
 	cat := e.Host.Catalog()
 	var xs []compose.Example
@@ -390,23 +393,58 @@ func (e *Engine) Examples() []Example {
 		}
 	}
 	xs = append(xs, compose.Examples()...)
-	var out []Example
+	var runs, needs []Example
 	seen := map[string]bool{}
 	for _, x := range xs {
 		if seen[x.Name] {
 			continue
 		}
 		seen[x.Name] = true
-		if _, bad := cat.LoadEach(map[string][]byte{x.Name + ".cue": x.Source}); len(bad) > 0 {
-			continue
-		}
 		d, err := compose.FromSource(x.Source)
 		if err != nil {
 			continue
 		}
 		d.Title = "" // a copy to change: saving it asks for a name of its own
-		out = append(out, Example{Name: x.Name, Title: x.Title, About: x.About, At: At{Cursor: strconv.Itoa(len(d.Steps))}.with(d)})
+		ex := Example{Name: x.Name, Title: x.Title, About: x.About, At: At{Cursor: strconv.Itoa(len(d.Steps))}.with(d)}
+		for _, v := range calls(d.Steps) {
+			if _, ok := cat.Owner(v); !ok {
+				ex.Needs = append(ex.Needs, v)
+			}
+		}
+		if len(ex.Needs) > 0 {
+			needs = append(needs, ex)
+			continue
+		}
+		if _, bad := cat.LoadEach(map[string][]byte{x.Name + ".cue": x.Source}); len(bad) > 0 {
+			continue // it calls what is here, but wrongly for this host
+		}
+		runs = append(runs, ex)
 	}
+	return append(runs, needs...)
+}
+
+// calls are the verbs steps call, each once, in order: routines they run aren't verbs.
+func calls(steps []any) []string {
+	var out []string
+	var walk func(v any)
+	walk = func(v any) {
+		switch x := v.(type) {
+		case []any:
+			for _, s := range x {
+				walk(s)
+			}
+		case map[string]any:
+			if s, ok := x["call"].(string); ok && !slices.Contains(out, s) {
+				out = append(out, s)
+			}
+			for _, k := range slices.Sorted(maps.Keys(x)) {
+				if k != "call" && k != "with" {
+					walk(x[k])
+				}
+			}
+		}
+	}
+	walk(steps)
 	return out
 }
 
