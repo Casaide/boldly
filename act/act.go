@@ -101,8 +101,12 @@ type Seen struct {
 	// label, a sub-line, a value and a state ("Basil", "kitchen window", "22% wet", warn),
 	// a card, a chart. A device with a voice or a 16×2 screen can say it without knowing
 	// what a plant is.
-	View  *view.View `json:"view,omitempty"`
-	Error string     `json:"error,omitempty"`
+	View *view.View `json:"view,omitempty"`
+	// Picture is the value drawn by what it is, from the composer: a number a readout, a list
+	// with a signal field a scan plot, with a percent meters, with a state a status board, a
+	// series a trace, one thing its fields. Views says the other ways it can be drawn.
+	Picture *compose.Picture `json:"picture,omitempty"`
+	Error   string           `json:"error,omitempty"`
 }
 
 // Held is an act that was not done, and what it would have been done with.
