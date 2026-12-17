@@ -376,6 +376,20 @@ type Example struct {
 // says which in Needs; one named like an example before it is left out.
 func (e *Engine) Examples() []Example {
 	cat := e.Host.Catalog()
+	e.mu.Lock()
+	if e.exCat == cat && e.examples != nil {
+		defer e.mu.Unlock()
+		return slices.Clone(e.examples)
+	}
+	e.mu.Unlock()
+	out := e.examplesFor(cat)
+	e.mu.Lock()
+	e.examples, e.exCat = out, cat
+	e.mu.Unlock()
+	return slices.Clone(out)
+}
+
+func (e *Engine) examplesFor(cat *routine.Catalog) []Example {
 	var xs []compose.Example
 	if e.ExampleFiles != nil {
 		files, _ := fs.Glob(e.ExampleFiles, "*.cue")

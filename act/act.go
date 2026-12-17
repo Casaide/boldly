@@ -15,6 +15,7 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/casaide/subroutine/compose"
@@ -35,6 +36,19 @@ type Engine struct {
 	// ExampleFiles are routine files (*.cue) to start a row from, beside Subroutine's own:
 	// the host's examples, made for its sources. Each opens in a composer as a copy.
 	ExampleFiles fs.FS
+
+	mu       sync.Mutex
+	routines *loaded   // the last Routines, kept while nothing it was made from changed
+	examples []Example // Examples, for the catalog it was made for
+	exCat    *routine.Catalog
+}
+
+// loaded is a Routines answer and what it was made from.
+type loaded struct {
+	cat   *routine.Catalog
+	files string // the folders' routine files: name, size and time changed
+	set   *routine.Set
+	err   error
 }
 
 // Action is one thing that can be done: a plugin's verb, or a routine of other actions.
@@ -108,6 +122,35 @@ var ErrUnknown = errors.New("no such action")
 // they all loaded.
 func (e *Engine) Routines() (*routine.Set, error) {
 	cat := e.Host.Catalog()
+	files := e.stamp()
+	e.mu.Lock()
+	if l := e.routines; l != nil && l.cat == cat && l.files == files {
+		e.mu.Unlock()
+		return l.set, l.err
+	}
+	e.mu.Unlock()
+	set, err := e.load(cat)
+	e.mu.Lock()
+	e.routines = &loaded{cat, files, set, err}
+	e.mu.Unlock()
+	return set, err
+}
+
+// stamp says what the folders' routine files are now: a change to any is a new stamp.
+func (e *Engine) stamp() string {
+	var b strings.Builder
+	for _, dir := range e.Dirs {
+		files, _ := filepath.Glob(filepath.Join(dir, "*.cue"))
+		for _, f := range files {
+			if fi, err := os.Stat(f); err == nil {
+				fmt.Fprintf(&b, "%s %d %d\n", f, fi.Size(), fi.ModTime().UnixNano())
+			}
+		}
+	}
+	return b.String()
+}
+
+func (e *Engine) load(cat *routine.Catalog) (*routine.Set, error) {
 	srcs := map[string][]byte{}
 	for p, b := range cat.Brought() {
 		srcs[filepath.Base(p)] = b
