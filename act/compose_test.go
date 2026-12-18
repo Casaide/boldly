@@ -38,7 +38,7 @@ func TestCompose(t *testing.T) {
 	at := press(At{}, Press{Op: "put", Key: "plant.list"})
 	c = e.Compose(ctx, at)
 	name := slices.IndexFunc(c.Parts, func(p Part) bool { return p.Kind == "name" })
-	if len(c.Steps) != 1 || name < 0 || c.Parts[name].Live != "3" || c.Says != "plants = plant.list" {
+	if len(c.Steps) != 1 || name < 0 || c.Parts[name].Live != "3" || c.Says != "plant.list" {
 		t.Fatalf("one step: %+v says %q", c, c.Says)
 	}
 	if fs := fits(c); !slices.Contains(fs, "plant.water") {
