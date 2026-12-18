@@ -36,7 +36,12 @@ type Engine struct {
 	// ExampleFiles are routine files (*.cue) to start a row from, beside Subroutine's own:
 	// the host's examples, made for its sources. Each opens in a composer as a copy.
 	ExampleFiles fs.FS
+	// Keep is how long a read made while composing is kept for the next press: a scan that
+	// takes seconds is made once, not again on every key. A read still going when a
+	// press stops waiting goes on, and the next press waits for it. Zero keeps none.
+	Keep time.Duration
 
+	reads    map[string]*read // what Keep keeps, by verb and params
 	mu       sync.Mutex
 	routines *loaded   // the last Routines, kept while nothing it was made from changed
 	examples []Example // Examples, for the catalog it was made for
@@ -398,7 +403,69 @@ func get(set *routine.Set, name string) *routine.Routine {
 // holder calls reads through the host and keeps acts back, saying what they'd have been.
 type holder struct {
 	host *adapter.Host
+	e    *Engine
 	held []Held
+}
+
+// read is one read Keep keeps: done once it has answered.
+type read struct {
+	done chan struct{}
+	at   time.Time
+	v    any
+	err  error
+}
+
+// kept reads verb with params as composing does: the answer kept from a press before if it
+// is fresh, else one asked for now, on its own, so it goes on if ctx stops waiting.
+func (e *Engine) kept(ctx context.Context, verb string, params map[string]any) (any, error) {
+	if e.Keep <= 0 {
+		return e.Host.Call(ctx, verb, params)
+	}
+	j, _ := json.Marshal(params)
+	key := verb + " " + string(j)
+	e.mu.Lock()
+	if e.reads == nil {
+		e.reads = map[string]*read{}
+	}
+	r := e.reads[key]
+	if r == nil || r.stale(e.Keep) {
+		for k, old := range e.reads {
+			if old.stale(e.Keep) {
+				delete(e.reads, k)
+			}
+		}
+		r = &read{done: make(chan struct{})}
+		e.reads[key] = r
+		go func() {
+			c, cancel := context.WithTimeout(context.WithoutCancel(ctx), 25*time.Second)
+			v, err := e.Host.Call(c, verb, params)
+			cancel()
+			e.mu.Lock()
+			r.v, r.err, r.at = v, err, time.Now()
+			e.mu.Unlock()
+			close(r.done)
+		}()
+	}
+	e.mu.Unlock()
+	select {
+	case <-r.done:
+		e.mu.Lock()
+		defer e.mu.Unlock()
+		return r.v, r.err
+	case <-ctx.Done():
+		return nil, ctx.Err()
+	}
+}
+
+// stale reports whether r has answered and is no longer worth keeping: failed, or older
+// than keep. Called with the engine's lock held.
+func (r *read) stale(keep time.Duration) bool {
+	select {
+	case <-r.done:
+		return r.err != nil || time.Since(r.at) > keep
+	default:
+		return false
+	}
 }
 
 func (h *holder) Call(ctx context.Context, verb string, params map[string]any) (any, error) {
@@ -409,6 +476,9 @@ func (h *holder) Call(ctx context.Context, verb string, params map[string]any) (
 	if vb.Tier == "act" || verb == "time.wait" {
 		h.held = append(h.held, Held{Verb: verb, Title: vb.Title, Params: params})
 		return map[string]any{"would": true, "verb": verb, "params": params}, nil
+	}
+	if h.e != nil {
+		return h.e.kept(ctx, verb, params)
 	}
 	return h.host.Call(ctx, verb, params)
 }
