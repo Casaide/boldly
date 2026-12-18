@@ -4,7 +4,7 @@ go 1.26.0
 
 require (
 	cuelang.org/go v0.18.0
-	github.com/casaide/subroutine v0.0.0-20261217062255-835ef6535f36
+	github.com/casaide/subroutine v0.0.0-20261218215738-36e308a81d50
 	golang.org/x/image v0.49.0
 )
 

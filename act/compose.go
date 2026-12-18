@@ -56,6 +56,10 @@ type Composed struct {
 	Fits []Fit `json:"fits"`
 	// Edit is the picked value opened: what it is, and what it can be.
 	Edit *Edit `json:"edit,omitempty"`
+	// Reading: ctx stopped waiting before every read had answered. Those steps show "…"
+	// and nothing is said wrong of them; with Keep they go on, and composing the same row
+	// again shows what they gave.
+	Reading bool `json:"reading,omitempty"`
 }
 
 // Part is one part of the row as it reads: a step's category and name, a value, a word,
@@ -211,8 +215,10 @@ func (e *Engine) Compose(ctx context.Context, at At) Composed {
 			}
 			seen[p] = x
 		}), 2000)
-		h := &holder{host: e.Host}
-		if err := rt.Run(run, nil, h); err != nil {
+		h := &holder{host: e.Host, e: e}
+		err := rt.Run(run, nil, h)
+		c.Reading = ctx.Err() != nil
+		if err != nil && !c.Reading {
 			if m := errPathRE.FindStringSubmatch(err.Error()); m != nil {
 				problem(Problem{Step: m[1], Say: m[2]})
 			} else {
@@ -227,6 +233,9 @@ func (e *Engine) Compose(ctx context.Context, at At) Composed {
 	for _, p := range order {
 		x := seen[p]
 		s := Seen{Path: p, Verb: x.Verb, With: x.With, Value: x.Value}
+		if c.Reading && waiting(x.Err) {
+			continue // still being read: no answer yet, and nothing wrong
+		}
 		if x.Err != nil {
 			s.Error = plain(x.Err)
 		} else {
@@ -240,8 +249,10 @@ func (e *Engine) Compose(ctx context.Context, at At) Composed {
 	}
 	nameHeld(c.Held, c.Steps)
 	// What stops it running, said by Subroutine itself, from what the steps really gave.
-	for _, p := range d.Diagnose(cat, d.Seen(values)).Errors() {
-		problem(Problem{Step: p.Step, Field: p.Field, Say: p.Message})
+	if !c.Reading { // what hasn't answered yet would read as missing
+		for _, p := range d.Diagnose(cat, d.Seen(values)).Errors() {
+			problem(Problem{Step: p.Step, Field: p.Field, Say: p.Message})
+		}
 	}
 	if len(d.Steps) > 0 && !slices.ContainsFunc(c.Problems, func(p Problem) bool { return !p.Warning }) {
 		line := d
@@ -259,6 +270,9 @@ func (e *Engine) Compose(ctx context.Context, at At) Composed {
 		if t.Kind == "name" {
 			if x, ok := seen[t.Step]; ok && (x.Value != nil || x.Err != nil || x.Branch != "") {
 				p.Live = live(x)
+				if c.Reading && waiting(x.Err) {
+					p.Live = "…"
+				}
 			}
 			p.Bad = bad[t.Step]
 		}
@@ -676,6 +690,11 @@ func plain(err error) string {
 }
 
 // live is what a step gave, in a few characters.
+// waiting reports whether err is only that whoever asked stopped waiting.
+func waiting(err error) bool {
+	return errors.Is(err, context.DeadlineExceeded) || errors.Is(err, context.Canceled)
+}
+
 func live(x routine.Seen) string {
 	switch {
 	case x.Err != nil:
