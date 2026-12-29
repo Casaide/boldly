@@ -25,6 +25,9 @@ type cap struct {
 	Name    string            `json:"name"`
 	Source  string            `json:"source"`
 	Kind    string            `json:"kind"`
+	Group   string            `json:"group"`
+	GTitle  string            `json:"groupTitle"`
+	Colour  string            `json:"colour"`
 	Title   string            `json:"title"`
 	Summary string            `json:"summary"`
 	Tier    string            `json:"tier"`
@@ -51,6 +54,15 @@ const reset, dim, bold, red = "\033[0m", "\033[2m", "\033[1m", "\033[31m"
 
 // Each plugin keeps one colour from the terminal's palette.
 var colours = []string{"\033[34m", "\033[35m", "\033[36m", "\033[33m", "\033[32m"}
+
+// hex turns Boldly's "#RRGGBB" into a terminal colour.
+func hex(h, fallback string) string {
+	var r, g, b int
+	if _, err := fmt.Sscanf(strings.TrimPrefix(h, "#"), "%02x%02x%02x", &r, &g, &b); err != nil {
+		return fallback
+	}
+	return fmt.Sprintf("\033[38;2;%d;%d;%dm", r, g, b)
+}
 
 func colour(plugin string) string {
 	if plugin == "phone" {
@@ -137,26 +149,29 @@ func list(filter string) {
 		}
 	}
 	groups := map[string][]cap{}
+	hues := map[string]string{}
+	var order []string
 	for _, c := range r.Caps {
-		if c.Kind == "routine" {
-			c.Source = "yours"
+		g := or(c.GTitle, c.Source)
+		if c.Kind == "routine" && c.GTitle == "" {
+			g = "Yours"
 		}
-		if filter != "" && !strings.Contains(strings.ToLower(c.Source+" "+c.Name+" "+c.Title+" "+c.Summary), strings.ToLower(filter)) {
+		if filter != "" && !strings.Contains(strings.ToLower(g+" "+c.Name+" "+c.Title+" "+c.Summary), strings.ToLower(filter)) {
 			continue
 		}
-		groups[c.Source] = append(groups[c.Source], c)
+		if _, ok := hues[g]; !ok {
+			hues[g] = hex(c.Colour, colour(g))
+			order = append(order, g)
+		}
+		groups[g] = append(groups[g], c)
 	}
 	if len(groups) == 0 {
 		fmt.Println(dim + "Nothing matches." + reset)
 		return
 	}
-	names := make([]string, 0, len(groups))
-	for n := range groups {
-		names = append(names, n)
-	}
-	sort.Slice(names, func(i, j int) bool { return names[i] == "phone" || (names[j] != "phone" && names[i] < names[j]) })
-	for _, n := range names {
-		col := colour(n)
+	// Boldly's own order and colours, so both apps match.
+	for _, n := range order {
+		col := hues[n]
 		fmt.Printf("%s%s%s%s\n", col, bold, strings.ToUpper(n), reset)
 		for _, c := range groups[n] {
 			fmt.Printf("  %s●%s %-20s %sboldly %s%s%s\n", col, reset, or(c.Title, c.Name), dim, c.Name, args(c.Params), reset)
