@@ -15,8 +15,10 @@ import (
 	"fmt"
 	"net"
 	"os"
+	"os/signal"
 	"sort"
 	"strings"
+	"time"
 )
 
 type cap struct {
@@ -30,19 +32,19 @@ type cap struct {
 }
 
 type reply struct {
-	OK      *bool           `json:"ok"`
-	Error   string          `json:"error"`
-	Missing bool            `json:"missing"`
-	Old     bool            `json:"old"`
-	Denied  bool            `json:"denied"`
-	Caps    []cap           `json:"caps"`
+	OK      *bool  `json:"ok"`
+	Error   string `json:"error"`
+	Missing bool   `json:"missing"`
+	Old     bool   `json:"old"`
+	Denied  bool   `json:"denied"`
+	Caps    []cap  `json:"caps"`
 	Steps   []struct {
 		Step   string `json:"step"`
 		OK     bool   `json:"ok"`
 		Detail string `json:"detail"`
 	} `json:"steps"`
-	Result  json.RawMessage `json:"result"`
-	Held    json.RawMessage `json:"held"`
+	Result json.RawMessage `json:"result"`
+	Held   json.RawMessage `json:"held"`
 }
 
 const reset, dim, bold, red = "\033[0m", "\033[2m", "\033[1m", "\033[31m"
@@ -162,7 +164,31 @@ func args(p map[string]string) string {
 	return b.String()
 }
 
-func run(op, name string, args []string) {
+// watch starts a stream (Helm's watch/take/stop), prints what each take
+// brings until ^C, then stops it.
+func watch(group string, args []string) {
+	params := parse(args)
+	ask(map[string]any{"op": "run", "name": group + ".watch", "params": params, "cause": "terminal"})
+	stop := make(chan os.Signal, 1)
+	signal.Notify(stop, os.Interrupt)
+	fmt.Println(dim + "Watching " + group + ". ^C stops." + reset)
+	col := colour("phone")
+	for {
+		select {
+		case <-stop:
+			ask(map[string]any{"op": "run", "name": group + ".stop", "params": map[string]any{}, "cause": "terminal"})
+			fmt.Println(dim + "Stopped." + reset)
+			return
+		case <-time.After(400 * time.Millisecond):
+			r := ask(map[string]any{"op": "run", "name": group + ".take", "params": map[string]any{}, "cause": "terminal"})
+			if len(r.Result) > 0 && string(r.Result) != "null" && string(r.Result) != "[]" && string(r.Result) != "{}" {
+				show(col, r.Result, "")
+			}
+		}
+	}
+}
+
+func parse(args []string) map[string]any {
 	params := map[string]any{}
 	for _, a := range args {
 		k, v, ok := strings.Cut(a, "=")
@@ -175,6 +201,11 @@ func run(op, name string, args []string) {
 		}
 		params[k] = x
 	}
+	return params
+}
+
+func run(op, name string, args []string) {
+	params := parse(args)
 	req := map[string]any{"op": op, "name": name, "params": params}
 	if op == "run" {
 		req["cause"] = "terminal"
@@ -261,7 +292,9 @@ func main() {
 	case a[0] == "list":
 		list(strings.Join(a[1:], " "))
 	case a[0] == "help" || a[0] == "-h" || a[0] == "--help":
-		fmt.Println("boldly                  what this phone can do\nboldly list <words>     find one\nboldly <name> a=b       run one\nboldly try <name> a=b   see what it would do first\nboldly doctor           check the link to Boldly, step by step")
+		fmt.Println("boldly                  what this phone can do\nboldly list <words>     find one\nboldly <name> a=b       run one\nboldly try <name> a=b   see what it would do first\nboldly watch <group> a=b  live readings, e.g. boldly watch sensors sensors=magnet\nboldly doctor           check the link to Boldly, step by step")
+	case a[0] == "watch" && len(a) > 1:
+		watch(strings.TrimSuffix(a[1], ".watch"), a[2:])
 	case a[0] == "doctor":
 		doctor()
 	case a[0] == "try" && len(a) > 1:
