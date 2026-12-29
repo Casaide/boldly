@@ -40,6 +40,8 @@ func main() {
 		os.Exit(list())
 	case "bench":
 		os.Exit(bench())
+	case "prepare":
+		os.Exit(prepare())
 	case "_step": // one timed step of the bench, in its own process
 		os.Exit(step(args[1:]))
 	case "help", "-h", "--help":
@@ -51,6 +53,7 @@ func main() {
 }
 
 const help = "pkg          what's installed and what each may touch\n" +
+	"pkg prepare  get them all ready to start quickly (Terminal does this after an update)\n" +
 	"pkg bench    time them on this phone, then paste the result back\n"
 
 func first(a []string) string {
@@ -89,6 +92,9 @@ func command(name string, args []string) int {
 		fmt.Fprintf(os.Stderr, "%s: %v\n", name, err)
 		return 127
 	}
+	if !r.Prepared() && tty(os.Stderr) {
+		fmt.Fprintf(os.Stderr, "%sGetting %s ready, once after each update…%s\n", dim, name, reset)
+	}
 	// Ctrl-C ends this process, as it would a native program.
 	sig := make(chan os.Signal, 1)
 	signal.Notify(sig, os.Interrupt, syscall.SIGTERM)
@@ -112,10 +118,14 @@ func list() int {
 			cmds = append(cmds, c)
 		}
 		sort.Strings(cmds)
-		fmt.Printf("%s%s%s %s%s%s  %s\n", bold, strings.Join(cmds, ", "), reset, dim, p.Version, reset, p.Summary)
-		fmt.Printf("  %s%s%s\n", dim, may(p), reset)
+		say("%s%s%s %s%s%s  %s", bold, strings.Join(cmds, ", "), reset, dim, p.Version, reset, p.Summary)
+		say("  %s%s%s", dim, may(p), reset)
+		for _, c := range p.Cant {
+			say("  %scan't: %s%s", dim, c, reset)
+		}
 	}
-	fmt.Printf("\n%sWebAssembly: they see only what's listed, and have no network.%s\n", dim, reset)
+	say("")
+	say("%sWebAssembly: each sees only what's listed, and none has the network.%s", dim, reset)
 	return 0
 }
 
@@ -142,4 +152,49 @@ func may(p *wasm.Package) string {
 		return "touches no files"
 	}
 	return strings.Join(s, ", ") + ". Nothing else."
+}
+
+// prepare compiles every package command into the cache, gently, so the first
+// start after an update is quick. Terminal runs it in the background.
+func prepare() int {
+	syscall.Setpriority(syscall.PRIO_PROCESS, 0, 10)
+	ps, err := wasm.All(root())
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "pkg prepare:", err)
+		return 1
+	}
+	code := 0
+	for _, p := range ps {
+		done := map[string]bool{}
+		for c, f := range p.Commands {
+			if done[f] {
+				continue
+			}
+			done[f] = true
+			r, _ := run(c, nil)
+			if r.Prepared() {
+				continue
+			}
+			if tty(os.Stdout) {
+				say("%sGetting %s ready…%s", dim, c, reset)
+			}
+			if err := r.Prepare(context.Background()); err != nil {
+				fmt.Fprintf(os.Stderr, "%s: %v\n", c, err)
+				code = 1
+			}
+		}
+	}
+	return code
+}
+
+func tty(f *os.File) bool {
+	st, err := f.Stat()
+	return err == nil && st.Mode()&os.ModeCharDevice != 0
+}
+
+// say prints a line wrapped at words to the terminal's width.
+func say(format string, a ...any) {
+	for _, l := range wrap(fmt.Sprintf(format, a...), columns(1)) {
+		fmt.Println(l)
+	}
 }
