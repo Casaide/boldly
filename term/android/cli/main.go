@@ -82,7 +82,8 @@ func colour(plugin string) string {
 	return colours[1+h%(len(colours)-1)]
 }
 
-func ask(req map[string]any) reply {
+// askRaw sends one request to Terminal and gives back its answer line, as it came.
+func askRaw(req map[string]any) []byte {
 	name := os.Getenv("BOLDLY_SOCK")
 	if name == "" {
 		fail("boldly only works inside Boldly Terminal")
@@ -98,6 +99,11 @@ func ask(req map[string]any) reply {
 	if err != nil {
 		fail("Terminal closed the connection")
 	}
+	return line
+}
+
+func ask(req map[string]any) reply {
+	line := askRaw(req)
 	var r reply
 	if json.Unmarshal(line, &r) != nil {
 		fail("Terminal sent something I can't read")
@@ -345,15 +351,24 @@ func main() {
 	case a[0] == "list":
 		list(strings.Join(a[1:], " "))
 	case a[0] == "help" || a[0] == "-h" || a[0] == "--help":
-		fmt.Println("boldly                  what this phone can do\nboldly list <words>     find one\nboldly <name> a=b       run one\nboldly try <name> a=b   see what it would do first\nboldly apps              apps made from files, like the scanner\nboldly open|show|edit <app>   run it, read how it works, change it\nboldly copy <app> <new>  start your own from one\nboldly restore <app>     put an example back how it came\nboldly plugin            your plugins: scripts that add capabilities (boldly plugin help)\nboldly save <name> <capability> a=b   save it with its values, as yours\nboldly watch <group> a=b  live readings, e.g. boldly watch sensors sensors=magnet\nboldly doctor           check the link to Boldly, step by step\n\nIn scripts: --json prints JSON; a JSON object on stdin adds values;\nexit 0 done, 1 failed, 75 away, 77 not allowed. No colour unless it's a terminal.\n\nYour computers have their own command, named as you named them:\nmac                     a shell on it, in a new tab\nmac claude              open Claude Code there, or go back to it\nmac <command>           run one thing there, e.g. mac uptime")
+		fmt.Println("boldly                  what this phone can do\nboldly list <words>     find one\nboldly <name> a=b       run one\nboldly try <name> a=b   see what it would do first\nboldly apps              apps made from files, like the scanner\nboldly open|show|edit <app>   run it, read how it works, change it\nboldly copy <app> <new>  start your own from one\nboldly restore <app>     put an example back how it came\nboldly files             Boldly's own files: home, dock, theme, menu, widgets, routines\nboldly edit menu        change one in your EDITOR; Boldly checks it and asks first\nboldly undo             put back the last change to them\nboldly plugin            your plugins: scripts that add capabilities (boldly plugin help)\nboldly save <name> <capability> a=b   save it with its values, as yours\nboldly watch <group> a=b  live readings, e.g. boldly watch sensors sensors=magnet\nboldly doctor           check the link to Boldly, step by step\n\nIn scripts: --json prints JSON; a JSON object on stdin adds values;\nexit 0 done, 1 failed, 75 away, 77 not allowed. No colour unless it's a terminal.\n\nYour computers have their own command, named as you named them:\nmac                     a shell on it, in a new tab\nmac claude              open Claude Code there, or go back to it\nmac <command>           run one thing there, e.g. mac uptime")
 	case a[0] == "watch" && len(a) > 1:
 		watch(strings.TrimSuffix(a[1], ".watch"), a[2:])
+	case a[0] == "edit" && len(a) > 1 && isFile(a[1]):
+		editFile(a[1])
+	case a[0] == "show" && len(a) > 1 && isFile(a[1]):
+		showFile(a[1])
 	case a[0] == "apps":
 		apps()
 	case a[0] == "open" && len(a) > 1:
 		openApp(a[1])
 	case a[0] == "show" && len(a) > 1:
 		showApp(a[1])
+	case a[0] == "files":
+		files()
+	case a[0] == "undo":
+		ask(map[string]any{"op": "fundo", "cause": "terminal"})
+		fmt.Println(colour("phone") + "●" + reset + " put back the last change")
 	case a[0] == "edit" && len(a) > 1:
 		editApp(a[1])
 	case a[0] == "copy" && len(a) > 2:
