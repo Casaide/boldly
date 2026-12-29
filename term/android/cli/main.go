@@ -324,7 +324,7 @@ func main() {
 	case a[0] == "list":
 		list(strings.Join(a[1:], " "))
 	case a[0] == "help" || a[0] == "-h" || a[0] == "--help":
-		fmt.Println("boldly                  what this phone can do\nboldly list <words>     find one\nboldly <name> a=b       run one\nboldly try <name> a=b   see what it would do first\nboldly apps              apps made from files, like the scanner\nboldly open|show|edit <app>   run it, read how it works, change it\nboldly copy <app> <new>  start your own from one\nboldly new               how to make one of yours\nboldly save <name> <capability> a=b   save it as yours\nboldly watch <group> a=b  live readings, e.g. boldly watch sensors sensors=magnet\nboldly doctor           check the link to Boldly, step by step")
+		fmt.Println("boldly                  what this phone can do\nboldly list <words>     find one\nboldly <name> a=b       run one\nboldly try <name> a=b   see what it would do first\nboldly apps              apps made from files, like the scanner\nboldly open|show|edit <app>   run it, read how it works, change it\nboldly copy <app> <new>  start your own from one\nboldly restore <app>     put an example back how it came\nboldly new               how to make one of yours\nboldly save <name> <capability> a=b   save it as yours\nboldly watch <group> a=b  live readings, e.g. boldly watch sensors sensors=magnet\nboldly doctor           check the link to Boldly, step by step")
 	case a[0] == "watch" && len(a) > 1:
 		watch(strings.TrimSuffix(a[1], ".watch"), a[2:])
 	case a[0] == "apps":
@@ -337,6 +337,8 @@ func main() {
 		editApp(a[1])
 	case a[0] == "copy" && len(a) > 2:
 		copyApp(a[1], a[2])
+	case a[0] == "restore" && len(a) > 1:
+		restoreApp(a[1])
 	case a[0] == "new":
 		fmt.Print(newHelp)
 	case a[0] == "save" && len(a) > 2:

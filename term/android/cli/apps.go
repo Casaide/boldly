@@ -13,6 +13,7 @@ type app struct {
 	Title   string   `json:"title"`
 	Colour  string   `json:"colour"`
 	Example bool     `json:"example"`
+	Edited  bool     `json:"edited"`
 	Files   []string `json:"files"`
 }
 
@@ -36,6 +37,9 @@ func apps() {
 		tag := ""
 		if a.Example {
 			tag = dim + " example" + reset
+		}
+		if a.Edited {
+			tag += dim + ", changed" + reset
 		}
 		fmt.Printf("  %s●%s %-18s%s %sboldly open %s%s\n", col, reset, or(a.Title, a.Name), tag, dim, a.Name, reset)
 	}
@@ -64,14 +68,33 @@ func showApp(name string) {
 			About string `json:"about"`
 		}
 		json.Unmarshal(r.Raw, &body)
-		fmt.Printf("\n%s● %s%s %s%s%s\n", col, f, reset, dim, body.About, reset)
+		fmt.Printf("\n%s● %s%s %s%s%s\n", col, f, reset, dim, or(body.About, about(f)), reset)
 		fmt.Println(paint(body.Text))
 	}
-	if a.Example {
-		fmt.Printf("\n%sThis is an example, so it can't be changed. Make it yours: boldly copy %s my-%s%s\n", dim, name, name, reset)
-	} else {
-		fmt.Printf("\n%sChange it: boldly edit %s%s\n", dim, name, reset)
+	fmt.Printf("\n%sChange it: boldly edit %s. Keep the original and make your own: boldly copy %s my-%s%s\n", dim, name, name, name, reset)
+	if a.Example && a.Edited {
+		fmt.Printf("%sYou've changed this example. Put it back: boldly restore %s%s\n", dim, name, reset)
 	}
+}
+
+// about says in plain words what each kind of app file holds.
+func about(f string) string {
+	switch {
+	case f == "app.json":
+		return "title, icon, first screen and starting switches"
+	case f == "live.json":
+		return "where live readings come from, and how often"
+	case f == "values.json":
+		return "numbers and lists made from those readings"
+	case strings.HasPrefix(f, "screens/"):
+		return "one screen: its parts, tabs, live sources and effects"
+	}
+	return ""
+}
+
+func restoreApp(name string) {
+	ask(map[string]any{"op": "restore", "app": name, "cause": "terminal"})
+	fmt.Printf("%s●%s %s is back to how it came.\n", colours[0], reset, name)
 }
 
 // paint colours JSON for reading: keys blue, text green, numbers and words yellow.
@@ -81,6 +104,13 @@ func paint(s string) string {
 	for i := 0; i < len(s); i++ {
 		c := s[i]
 		switch {
+		case !inStr && c == '/' && i+1 < len(s) && s[i+1] == '/':
+			j := strings.IndexByte(s[i:], '\n')
+			if j < 0 {
+				j = len(s) - i
+			}
+			b.WriteString(dim + s[i:i+j] + reset)
+			i += j - 1
 		case inStr:
 			b.WriteByte(c)
 			if c == '\\' && i+1 < len(s) {
