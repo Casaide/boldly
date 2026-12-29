@@ -30,12 +30,17 @@ type cap struct {
 }
 
 type reply struct {
-	OK      bool            `json:"ok"`
+	OK      *bool           `json:"ok"`
 	Error   string          `json:"error"`
 	Missing bool            `json:"missing"`
 	Old     bool            `json:"old"`
 	Denied  bool            `json:"denied"`
 	Caps    []cap           `json:"caps"`
+	Steps   []struct {
+		Step   string `json:"step"`
+		OK     bool   `json:"ok"`
+		Detail string `json:"detail"`
+	} `json:"steps"`
 	Result  json.RawMessage `json:"result"`
 	Held    json.RawMessage `json:"held"`
 }
@@ -88,10 +93,22 @@ func ask(req map[string]any) reply {
 		fail("Not allowed: " + or(r.Error, "you said no"))
 	case r.Error == "away":
 		fail("That app is away. Open it, then try again")
-	case !r.OK:
-		fail(or(r.Error, "that didn't work"))
+	case r.Error != "" || (r.OK != nil && !*r.OK):
+		fail(or(r.Error, "Boldly said no without a reason. Run boldly doctor and send a screenshot"))
 	}
 	return r
+}
+
+// doctor prints each step of reaching Boldly, so one screenshot shows what broke.
+func doctor() {
+	r := ask(map[string]any{"op": "doctor"})
+	for _, s := range r.Steps {
+		mark := "\033[32m●" + reset
+		if !s.OK {
+			mark = red + "●" + reset
+		}
+		fmt.Printf("%s %-18s %s%s%s\n", mark, s.Step, dim, s.Detail, reset)
+	}
 }
 
 func list(filter string) {
@@ -244,7 +261,9 @@ func main() {
 	case a[0] == "list":
 		list(strings.Join(a[1:], " "))
 	case a[0] == "help" || a[0] == "-h" || a[0] == "--help":
-		fmt.Println("boldly                  what this phone can do\nboldly list <words>     find one\nboldly <name> a=b       run one\nboldly try <name> a=b   see what it would do first")
+		fmt.Println("boldly                  what this phone can do\nboldly list <words>     find one\nboldly <name> a=b       run one\nboldly try <name> a=b   see what it would do first\nboldly doctor           check the link to Boldly, step by step")
+	case a[0] == "doctor":
+		doctor()
 	case a[0] == "try" && len(a) > 1:
 		run("try", a[1], a[2:])
 	case a[0] == "run" && len(a) > 1:
