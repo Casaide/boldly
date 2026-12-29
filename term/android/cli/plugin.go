@@ -9,15 +9,7 @@ import (
 	"syscall"
 )
 
-const pluginHelp = "boldly plugin                 your plugins, and any that have a problem\n" +
-	"boldly plugin new <name>      a small working one to start from\n" +
-	"boldly plugin edit <name>     change it in your EDITOR (vim; EDITOR=boldly for the touch editor)\n" +
-	"boldly plugin check <name>    does its manifest read right?\n" +
-	"boldly plugin try <name> [verb] a=b   run it here, before Boldly sees it\n" +
-	"boldly plugin on <name>       Boldly shows what it can do and asks\n" +
-	"\n" + dim + "A plugin is a script in ~/boldly/plugins: asked `manifest` it prints what it\n" +
-	"offers (CUE or JSON); otherwise it reads one call as JSON on stdin and answers\n" +
-	"with JSON. Exit 75 means away. Changing it turns it off until you look again." + reset + "\n"
+const pluginHelp = "boldly plugin\n  \033[2myour plugins\033[0m\nboldly plugin new <name>\n  \033[2ma small one that works\033[0m\nboldly plugin edit <name>\n  \033[2mchange it in vim\033[0m\nboldly plugin check <name>\n  \033[2mdoes it read right?\033[0m\nboldly plugin try <name> a=b\n  \033[2mrun it here\033[0m\nboldly plugin on <name>\n  \033[2mBoldly shows it and asks\033[0m\n\n\033[2mA plugin is a script in ~/boldly/plugins. Asked for its manifest it says what it offers; otherwise it answers one JSON call. Changing it turns it off until you look again.\033[0m\n"
 
 // next prints the step after this one, dim, so the first plugin is a walk
 // through real commands rather than a wizard.
@@ -55,8 +47,8 @@ func plugin(a []string) {
 			return
 		}
 		if len(r.Plugins)+len(r.Problems) == 0 {
-			fmt.Println("No plugins yet. They're scripts in " + r.Dir + ".")
-			next("boldly plugin new hello", "writes a small one that works")
+			fmt.Println("No plugins yet.")
+			next("boldly plugin new hello", "make one")
 			return
 		}
 		for _, p := range r.Plugins {
@@ -69,9 +61,8 @@ func plugin(a []string) {
 		r := ask(map[string]any{"op": "plugin.new", "name": name})
 		var p struct{ Path string }
 		json.Unmarshal(r.Raw, &p)
-		fmt.Printf("%s●%s %s is at %s\n", colour(name), reset, name, p.Path)
-		fmt.Printf("%sIt's a short shell script: read it with cat, it explains itself.%s\n", dim, reset)
-		next("boldly plugin try "+name, "runs it here")
+		fmt.Printf("%s●%s made %s\n", colour(name), reset, p.Path)
+		next("boldly plugin try "+name, "run it")
 	case "edit":
 		// Your EDITOR (vim here, unless you change it); EDITOR=boldly for the touch editor.
 		if ed := os.Getenv("EDITOR"); ed != "" && ed != "boldly" {
@@ -90,7 +81,7 @@ func plugin(a []string) {
 		json.Unmarshal(r.Raw, &m)
 		fmt.Print(paint(m.Manifest))
 		fmt.Printf("%s●%s %s reads right\n", colour("phone"), reset, name)
-		next("boldly plugin on "+name, "Boldly shows what it can do and asks")
+		next("boldly plugin on "+name, "Boldly asks you")
 	case "try":
 		verb, rest := "", a[2:]
 		if len(rest) > 0 && !contains(rest[0], '=') {
@@ -109,7 +100,8 @@ func plugin(a []string) {
 			return
 		}
 		show(colour(name), json.RawMessage(res.Result), "")
-		next("boldly plugin edit "+name, "change a line, then try it again; or boldly plugin on "+name)
+		next("boldly plugin edit "+name, "change a line, try again")
+		next("boldly plugin on "+name, "when it's ready")
 	case "on":
 		ask(map[string]any{"op": "plugin.on", "name": name})
 		fmt.Printf("%s●%s %s is on. Its capabilities are in the list now: boldly %s\n", colour(name), reset, name, name)

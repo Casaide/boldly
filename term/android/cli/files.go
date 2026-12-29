@@ -77,7 +77,7 @@ func editFile(path string) {
 	defer os.Remove(tmp)
 	for {
 		c := exec.Command(bin, tmp)
-		c.Stdin, c.Stdout, c.Stderr = os.Stdin, os.Stdout, os.Stderr
+		c.Stdin, c.Stdout, c.Stderr = os.Stdin, realOut, os.Stderr
 		c.Run()
 		b, _ := os.ReadFile(tmp)
 		if string(b) == text {
