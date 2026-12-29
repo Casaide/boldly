@@ -1,0 +1,257 @@
+// Command boldly lists and runs Boldly's capabilities from Boldly Terminal.
+//
+// It talks to the Terminal app over an abstract socket named in
+// BOLDLY_SOCK; the app relays to Boldly's engine. One JSON line each way.
+//
+//	boldly                     list everything, grouped by where it comes from
+//	boldly list torch          list what matches
+//	boldly torch.set on=true   run one (values are JSON, else text)
+//	boldly try torch.set on=true   show what it would do, without doing acts
+package main
+
+import (
+	"bufio"
+	"encoding/json"
+	"fmt"
+	"net"
+	"os"
+	"sort"
+	"strings"
+)
+
+type cap struct {
+	Name    string            `json:"name"`
+	Source  string            `json:"source"`
+	Kind    string            `json:"kind"`
+	Title   string            `json:"title"`
+	Summary string            `json:"summary"`
+	Tier    string            `json:"tier"`
+	Params  map[string]string `json:"params"`
+}
+
+type reply struct {
+	OK      bool            `json:"ok"`
+	Error   string          `json:"error"`
+	Missing bool            `json:"missing"`
+	Old     bool            `json:"old"`
+	Denied  bool            `json:"denied"`
+	Caps    []cap           `json:"caps"`
+	Result  json.RawMessage `json:"result"`
+	Held    json.RawMessage `json:"held"`
+}
+
+const reset, dim, bold, red = "\033[0m", "\033[2m", "\033[1m", "\033[31m"
+
+// Each plugin keeps one colour from the terminal's palette.
+var colours = []string{"\033[34m", "\033[35m", "\033[36m", "\033[33m", "\033[32m"}
+
+func colour(plugin string) string {
+	if plugin == "phone" {
+		return colours[0]
+	}
+	h := 0
+	for _, r := range plugin {
+		h = h*31 + int(r)
+	}
+	if h < 0 {
+		h = -h
+	}
+	return colours[1+h%(len(colours)-1)]
+}
+
+func ask(req map[string]any) reply {
+	name := os.Getenv("BOLDLY_SOCK")
+	if name == "" {
+		fail("boldly only works inside Boldly Terminal")
+	}
+	c, err := net.Dial("unix", "@"+name)
+	if err != nil {
+		fail("Terminal isn't answering. Close this shell and open a new one")
+	}
+	defer c.Close()
+	b, _ := json.Marshal(req)
+	c.Write(append(b, '\n'))
+	line, err := bufio.NewReader(c).ReadBytes('\n')
+	if err != nil {
+		fail("Terminal closed the connection")
+	}
+	var r reply
+	if json.Unmarshal(line, &r) != nil {
+		fail("Terminal sent something I can't read")
+	}
+	switch {
+	case r.Missing:
+		fail("Boldly isn't installed on this phone. Install Boldly to use capabilities")
+	case r.Old:
+		fail("Boldly is too old for this. Update Boldly to use capabilities")
+	case r.Denied:
+		fail("Not allowed: " + or(r.Error, "you said no"))
+	case r.Error == "away":
+		fail("That app is away. Open it, then try again")
+	case !r.OK:
+		fail(or(r.Error, "that didn't work"))
+	}
+	return r
+}
+
+func list(filter string) {
+	r := ask(map[string]any{"op": "list"})
+	for _, c := range r.Caps {
+		if c.Name == filter {
+			run("run", c.Name, nil)
+			return
+		}
+	}
+	groups := map[string][]cap{}
+	for _, c := range r.Caps {
+		if c.Kind == "routine" {
+			c.Source = "yours"
+		}
+		if filter != "" && !strings.Contains(strings.ToLower(c.Source+" "+c.Name+" "+c.Title+" "+c.Summary), strings.ToLower(filter)) {
+			continue
+		}
+		groups[c.Source] = append(groups[c.Source], c)
+	}
+	if len(groups) == 0 {
+		fmt.Println(dim + "Nothing matches." + reset)
+		return
+	}
+	names := make([]string, 0, len(groups))
+	for n := range groups {
+		names = append(names, n)
+	}
+	sort.Slice(names, func(i, j int) bool { return names[i] == "phone" || (names[j] != "phone" && names[i] < names[j]) })
+	for _, n := range names {
+		col := colour(n)
+		fmt.Printf("%s%s%s%s\n", col, bold, strings.ToUpper(n), reset)
+		for _, c := range groups[n] {
+			fmt.Printf("  %s●%s %-20s %sboldly %s%s%s\n", col, reset, or(c.Title, c.Name), dim, c.Name, args(c.Params), reset)
+		}
+	}
+	fmt.Println(dim + "Run one by typing its line. boldly try <name> shows what it would do first." + reset)
+}
+
+// args shows what a capability needs, as name=… after its name.
+func args(p map[string]string) string {
+	keys := make([]string, 0, len(p))
+	for k := range p {
+		keys = append(keys, k)
+	}
+	sort.Strings(keys)
+	var b strings.Builder
+	for _, k := range keys {
+		b.WriteString(" " + k + "=…")
+	}
+	return b.String()
+}
+
+func run(op, name string, args []string) {
+	params := map[string]any{}
+	for _, a := range args {
+		k, v, ok := strings.Cut(a, "=")
+		if !ok {
+			fail("give values as name=value, for example on=true")
+		}
+		var x any
+		if json.Unmarshal([]byte(v), &x) != nil {
+			x = v
+		}
+		params[k] = x
+	}
+	req := map[string]any{"op": op, "name": name, "params": params}
+	if op == "run" {
+		req["cause"] = "terminal"
+	}
+	r := ask(req)
+	col := colour("phone")
+	show(col, r.Result, "")
+	if len(r.Held) > 0 && string(r.Held) != "null" && string(r.Held) != "[]" {
+		fmt.Println(dim + "Would also do, if you run it:" + reset)
+		var held []struct {
+			Name   string         `json:"name"`
+			Params map[string]any `json:"params"`
+		}
+		json.Unmarshal(r.Held, &held)
+		for _, h := range held {
+			var b strings.Builder
+			for k, v := range h.Params {
+				j, _ := json.Marshal(v)
+				b.WriteString(" " + k + "=" + plain(v, j))
+			}
+			fmt.Printf("  \033[33m●%s %s%s\n", reset, h.Name, b.String())
+		}
+	}
+}
+
+// show prints a result as plain lines: text as is, objects as name: value.
+func show(col string, raw json.RawMessage, indent string) {
+	var v any
+	if len(raw) == 0 || json.Unmarshal(raw, &v) != nil || v == nil {
+		fmt.Printf("%s●%s done\n", col, reset)
+		return
+	}
+	switch x := v.(type) {
+	case map[string]any:
+		keys := make([]string, 0, len(x))
+		for k := range x {
+			keys = append(keys, k)
+		}
+		sort.Strings(keys)
+		for _, k := range keys {
+			b, _ := json.Marshal(x[k])
+			if _, nested := x[k].(map[string]any); nested {
+				fmt.Printf("%s%s%s%s\n", indent, col, k, reset)
+				show(col, b, indent+"  ")
+				continue
+			}
+			fmt.Printf("%s%s%s%s %s\n", indent, col, k, reset, plain(x[k], b))
+		}
+	case []any:
+		for _, e := range x {
+			b, _ := json.Marshal(e)
+			fmt.Printf("%s%s●%s %s\n", indent, col, reset, plain(e, b))
+		}
+	default:
+		b, _ := json.Marshal(x)
+		fmt.Printf("%s%s●%s %s\n", indent, col, reset, plain(x, b))
+	}
+}
+
+func plain(v any, b []byte) string {
+	if s, ok := v.(string); ok {
+		return s
+	}
+	return string(b)
+}
+
+func or(a, b string) string {
+	if a != "" {
+		return a
+	}
+	return b
+}
+
+func fail(msg string) {
+	fmt.Fprintln(os.Stderr, red+msg+reset)
+	os.Exit(1)
+}
+
+func main() {
+	a := os.Args[1:]
+	switch {
+	case len(a) == 0:
+		list("")
+	case a[0] == "list":
+		list(strings.Join(a[1:], " "))
+	case a[0] == "help" || a[0] == "-h" || a[0] == "--help":
+		fmt.Println("boldly                  what this phone can do\nboldly list <words>     find one\nboldly <name> a=b       run one\nboldly try <name> a=b   see what it would do first")
+	case a[0] == "try" && len(a) > 1:
+		run("try", a[1], a[2:])
+	case a[0] == "run" && len(a) > 1:
+		run("run", a[1], a[2:])
+	case !strings.Contains(a[0], ".") && len(a) == 1:
+		list(a[0])
+	default:
+		run("run", a[0], a[1:])
+	}
+}
