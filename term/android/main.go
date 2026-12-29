@@ -5,15 +5,20 @@ package main
 
 /*
 #include <stdint.h>
+#include <stdlib.h>
+// In jni.c: asks Android's keystore to sign; returns the DER length, or -1.
+extern int bt_sign(const char *data, int n, char *out, int cap);
 */
 import "C"
 
 import (
+	"errors"
 	"strings"
 	"sync"
 	"unsafe"
 
 	"github.com/casaide/boldly/term"
+	"golang.org/x/crypto/ssh"
 )
 
 func main() {}
@@ -45,6 +50,52 @@ func btOpen(cols, rows C.int32_t, argv, env, dir *C.char) C.int32_t {
 	sessions[next] = s
 	return C.int32_t(next)
 }
+
+var lastErr string
+
+// btOpenSSH opens a shell (or command) on another computer with the phone's
+// key. pub is the key's authorized_keys line; hostKey the trusted
+// fingerprint or "". Returns a handle, or -1 with btError set; a new
+// computer's error is "unknown <fingerprint>".
+//
+//export btOpenSSH
+func btOpenSSH(cols, rows C.int32_t, host *C.char, port C.int32_t, user, pub, hostKey, command *C.char) C.int32_t {
+	k, _, _, _, err := ssh.ParseAuthorizedKey([]byte(C.GoString(pub)))
+	if err != nil {
+		lastErr = "the phone's key is unreadable"
+		return -1
+	}
+	signer := term.KeystoreSigner{Pub: k, SignDER: func(d []byte) ([]byte, error) {
+		out := make([]byte, 256)
+		cd := C.CBytes(d)
+		defer C.free(cd)
+		n := C.bt_sign((*C.char)(cd), C.int(len(d)), (*C.char)(unsafe.Pointer(&out[0])), C.int(len(out)))
+		if n < 0 {
+			return nil, errors.New("the phone's keystore wouldn't sign")
+		}
+		return out[:n], nil
+	}}
+	p := term.Place{Host: C.GoString(host), Port: int(port), User: C.GoString(user), Key: signer, HostKey: C.GoString(hostKey)}
+	c, err := term.Dial(p, int(cols), int(rows), C.GoString(command))
+	if err != nil {
+		var u term.UnknownHost
+		if errors.As(err, &u) {
+			lastErr = "unknown " + u.Fingerprint
+		} else {
+			lastErr = err.Error()
+		}
+		return -1
+	}
+	s := term.Attach(term.NewCVT(int(cols), int(rows), 5000), c, func() {})
+	mu.Lock()
+	defer mu.Unlock()
+	next++
+	sessions[next] = s
+	return C.int32_t(next)
+}
+
+//export btError
+func btError() *C.char { return C.CString(lastErr) }
 
 //export btInput
 func btInput(h C.int32_t, p *C.char, n C.int32_t) {
