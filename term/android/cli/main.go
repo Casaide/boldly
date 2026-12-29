@@ -204,7 +204,7 @@ func args(p map[string]string) string {
 	return b.String()
 }
 
-// watch starts a stream (Helm's watch/take/stop), prints what each take
+// watch starts a stream (watch/take/stop streams), prints what each take
 // brings until ^C, then stops it.
 func watch(group string, args []string) {
 	params := parse(args)
