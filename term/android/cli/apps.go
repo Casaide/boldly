@@ -104,7 +104,11 @@ const (
 	cNum = "\033[38;2;224;96;58m"  // #E0603A
 )
 
-// paint colours JSON for reading, as Boldly's code view does.
+func word(c byte) bool {
+	return c == '_' || c == '#' || c == '$' || c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z' || c >= '0' && c <= '9'
+}
+
+// paint colours JSON and CUE for reading, as Boldly's code view does.
 func paint(s string) string {
 	var b strings.Builder
 	inStr, key := false, false
@@ -137,7 +141,23 @@ func paint(s string) string {
 			}
 			b.WriteByte(c)
 			inStr = true
-		case (c >= '0' && c <= '9') || c == '-' || c == 't' && strings.HasPrefix(s[i:], "true") || c == 'f' && strings.HasPrefix(s[i:], "false") || c == 'n' && strings.HasPrefix(s[i:], "null"):
+		case word(c) && (i == 0 || !word(s[i-1])) && !(c >= '0' && c <= '9'):
+			// A bare word: a CUE field name before ':', a value word, or plain.
+			j := i
+			for j < len(s) && word(s[j]) {
+				j++
+			}
+			w, rest := s[i:j], strings.TrimLeft(s[j:], " ?!")
+			switch {
+			case strings.HasPrefix(rest, ":"):
+				b.WriteString(cKey + w + reset)
+			case w == "true" || w == "false" || w == "null":
+				b.WriteString(cNum + w + reset)
+			default:
+				b.WriteString(w)
+			}
+			i = j - 1
+		case (c >= '0' && c <= '9') || c == '-' && i+1 < len(s) && s[i+1] >= '0' && s[i+1] <= '9':
 			j := i
 			for j < len(s) && strings.IndexByte(",}] \n\t\r", s[j]) < 0 {
 				j++
