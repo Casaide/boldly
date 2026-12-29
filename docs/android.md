@@ -13,7 +13,7 @@ Nothing here needs a library on either side: the app needs Android's framework (
 </service>
 ```
 
-`res/raw/boldly.json` says what it can do ([Ekho's](../examples/android/ekho.json)). The service extends [`Capabilities.java`](../examples/android/Capabilities.java), one file to copy, and answers `call(caller, verb, params, reply)`.
+`res/raw/boldly.json` says what it can do ([Ekho's](../examples/android/ekho.json), the whole plan: the file Ekho ships today has its seven public reads). The service extends [`Capabilities.java`](../examples/android/Capabilities.java), one file to copy, and answers `call(caller, verb, params, reply)`.
 
 ## The file
 
@@ -53,7 +53,7 @@ In the engine an app's verbs are an in-process plugin (`plugin.Runner.Funcs`): `
 
 ## Finding apps
 
-Boldly lists services with the action (`queryIntentServices` with `GET_META_DATA`, and a `<queries>` entry for the action) and reads each file with `getResourcesForApplication`. It reads them again when the launcher hears that a package was added, changed or removed (LauncherApps callbacks). A file that doesn't parse is left out and said so in Problems, like any plugin with a bad manifest.
+[`Apps.kt`](../examples/android/Apps.kt) is Boldly's side of all this, with the framework only: it finds the apps, reads their files and calls their verbs. Boldly lists services with the action (`queryIntentServices` with `GET_META_DATA`, and a `<queries>` entry for the action) and reads each file with `getResourcesForApplication`. It reads them again when the launcher hears that a package was added, changed or removed (LauncherApps callbacks). A file that doesn't parse is left out and said so in Problems, like any plugin with a bad manifest.
 
 ## Trust, both ways
 
