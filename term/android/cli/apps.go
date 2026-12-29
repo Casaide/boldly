@@ -1,0 +1,135 @@
+package main
+
+import (
+	"encoding/json"
+	"fmt"
+	"strings"
+)
+
+// Boldly's apps: whole things made from files (the scanner is the first example).
+
+type app struct {
+	Name    string   `json:"name"`
+	Title   string   `json:"title"`
+	Colour  string   `json:"colour"`
+	Example bool     `json:"example"`
+	Files   []string `json:"files"`
+}
+
+func appList() []app {
+	r := ask(map[string]any{"op": "apps"})
+	var out struct {
+		Apps []app `json:"apps"`
+	}
+	json.Unmarshal(r.Raw, &out)
+	return out.Apps
+}
+
+func apps() {
+	list := appList()
+	if len(list) == 0 {
+		fmt.Println(dim + "No apps yet." + reset)
+		return
+	}
+	for _, a := range list {
+		col := hex(a.Colour, colours[0])
+		tag := ""
+		if a.Example {
+			tag = dim + " example" + reset
+		}
+		fmt.Printf("  %s●%s %-18s%s %sboldly open %s%s\n", col, reset, or(a.Title, a.Name), tag, dim, a.Name, reset)
+	}
+	fmt.Println(dim + "See how one works: boldly show <name>. Start your own: boldly copy <name> <new-name>." + reset)
+}
+
+func find(name string) app {
+	for _, a := range appList() {
+		if a.Name == name {
+			return a
+		}
+	}
+	fail("There's no app called " + name + ". Type boldly apps to see them")
+	return app{}
+}
+
+// show prints every file of an app, labelled, with JSON lightly coloured.
+func showApp(name string) {
+	a := find(name)
+	col := hex(a.Colour, colours[0])
+	fmt.Printf("%s%s%s%s  %s%d files%s\n", col, bold, strings.ToUpper(or(a.Title, a.Name)), reset, dim, len(a.Files), reset)
+	for _, f := range a.Files {
+		r := ask(map[string]any{"op": "read", "app": name, "path": f})
+		var body struct {
+			Text  string `json:"text"`
+			About string `json:"about"`
+		}
+		json.Unmarshal(r.Raw, &body)
+		fmt.Printf("\n%s● %s%s %s%s%s\n", col, f, reset, dim, body.About, reset)
+		fmt.Println(paint(body.Text))
+	}
+	if a.Example {
+		fmt.Printf("\n%sThis is an example, so it can't be changed. Make it yours: boldly copy %s my-%s%s\n", dim, name, name, reset)
+	} else {
+		fmt.Printf("\n%sChange it: boldly edit %s%s\n", dim, name, reset)
+	}
+}
+
+// paint colours JSON for reading: keys blue, text green, numbers and words yellow.
+func paint(s string) string {
+	var b strings.Builder
+	inStr, key := false, false
+	for i := 0; i < len(s); i++ {
+		c := s[i]
+		switch {
+		case inStr:
+			b.WriteByte(c)
+			if c == '\\' && i+1 < len(s) {
+				i++
+				b.WriteByte(s[i])
+			} else if c == '"' {
+				inStr = false
+				b.WriteString(reset)
+			}
+		case c == '"':
+			j := strings.IndexByte(s[i+1:], '"')
+			key = j >= 0 && strings.HasPrefix(strings.TrimLeft(s[i+1+j+1:], " "), ":")
+			if key {
+				b.WriteString("\033[34m")
+			} else {
+				b.WriteString("\033[32m")
+			}
+			b.WriteByte(c)
+			inStr = true
+		case (c >= '0' && c <= '9') || c == '-' || c == 't' && strings.HasPrefix(s[i:], "true") || c == 'f' && strings.HasPrefix(s[i:], "false") || c == 'n' && strings.HasPrefix(s[i:], "null"):
+			j := i
+			for j < len(s) && strings.IndexByte(",}] \n\t\r", s[j]) < 0 {
+				j++
+			}
+			b.WriteString("\033[33m" + s[i:j] + reset)
+			i = j - 1
+		default:
+			b.WriteByte(c)
+		}
+	}
+	return b.String()
+}
+
+func openApp(name string) {
+	ask(map[string]any{"op": "open", "app": name})
+	fmt.Println(dim + "Opened " + name + " in Boldly." + reset)
+}
+
+func copyApp(from, to string) {
+	r := ask(map[string]any{"op": "copy", "app": from, "to": to, "cause": "terminal"})
+	var out struct {
+		Name string `json:"name"`
+	}
+	json.Unmarshal(r.Raw, &out)
+	n := or(out.Name, to)
+	fmt.Printf("%s●%s %s is yours now. Change it: %sboldly edit %s%s. Open it: %sboldly open %s%s\n", colours[0], reset, n, bold, n, reset, bold, n, reset)
+}
+
+// edit asks Terminal to open its editor on the app's files.
+func editApp(name string) {
+	ask(map[string]any{"op": "ui.edit", "app": name})
+}
