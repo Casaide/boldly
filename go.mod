@@ -8,6 +8,7 @@ require (
 	github.com/casaide/subroutine v0.0.0-20261218215738-36e308a81d50
 	github.com/charmbracelet/ultraviolet v0.0.0-20261216112014-4a8c41abade1
 	github.com/charmbracelet/x/ansi v0.12.1
+	github.com/tetratelabs/wazero v1.12.0
 	golang.org/x/crypto v0.62.0
 	golang.org/x/image v0.49.0
 )
