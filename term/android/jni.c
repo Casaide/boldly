@@ -104,6 +104,25 @@ JNIEXPORT jint JNICALL F(openSSH)(JNIEnv *e, jclass k, jint cols, jint rows, jst
   return r;
 }
 
+JNIEXPORT jstring JNICALL F(banner)(JNIEnv *e, jclass k) {
+  char *s = btBanner();
+  jstring r = (*e)->NewStringUTF(e, s);
+  free(s);
+  return r;
+}
+
+JNIEXPORT jbyteArray JNICALL F(runSSH)(JNIEnv *e, jclass k, jstring host, jint port, jstring user, jstring pub, jstring hostKey, jstring command) {
+  char *h = dup(e, host), *u = dup(e, user), *p = dup(e, pub), *hk = dup(e, hostKey), *c = dup(e, command);
+  int n = 0;
+  char *out = btRunSSH(h, port, u, p, hk, c, &n);
+  free(h); free(u); free(p); free(hk); free(c);
+  if (!out) return NULL;
+  jbyteArray r = (*e)->NewByteArray(e, n);
+  (*e)->SetByteArrayRegion(e, r, 0, n, (const jbyte *)out);
+  free(out);
+  return r;
+}
+
 JNIEXPORT jstring JNICALL F(error)(JNIEnv *e, jclass k) {
   char *s = btError();
   jstring r = (*e)->NewStringUTF(e, s);

@@ -21,6 +21,9 @@ type Place struct {
 	Port       int
 	Key        ssh.Signer // the phone's key; its private half never leaves the keystore
 	HostKey    string     // the computer's key fingerprint once trusted, else ""
+	// Banner gets what the computer says before letting the phone in, such as
+	// Tailscale SSH's "visit this link to check it's you".
+	Banner func(string)
 }
 
 // UnknownHost is returned the first time a computer is reached: its key
@@ -47,27 +50,8 @@ type remote struct {
 // command, that runs instead of a plain shell (in a login shell, so PATH is
 // the person's own).
 func Dial(p Place, cols, rows int, command string) (Conn, error) {
-	cfg := &ssh.ClientConfig{
-		User:    p.User,
-		Auth:    []ssh.AuthMethod{ssh.PublicKeys(p.Key)},
-		Timeout: 10 * time.Second,
-		HostKeyCallback: func(_ string, _ net.Addr, k ssh.PublicKey) error {
-			fp := Fingerprint(k)
-			if p.HostKey == "" {
-				return UnknownHost{fp}
-			}
-			if fp != p.HostKey {
-				return fmt.Errorf("this computer's key changed (now %s). If you didn't reinstall it, don't connect", fp)
-			}
-			return nil
-		},
-	}
-	client, err := ssh.Dial("tcp", net.JoinHostPort(p.Host, strconv.Itoa(p.Port)), cfg)
+	client, err := p.dial()
 	if err != nil {
-		var u UnknownHost
-		if errors.As(err, &u) {
-			return nil, u
-		}
 		return nil, err
 	}
 	sess, err := client.NewSession()
@@ -97,6 +81,78 @@ func Dial(p Place, cols, rows int, command string) (Conn, error) {
 	go func() { sess.Wait(); pw.Close() }()
 	go r.keepalive()
 	return r, nil
+}
+
+// Run runs one command on the place, with no terminal, and gives back what it
+// printed (both streams, capped at max bytes) and its exit code.
+func Run(p Place, command string, max int) ([]byte, int, error) {
+	client, err := p.dial()
+	if err != nil {
+		return nil, -1, err
+	}
+	defer client.Close()
+	sess, err := client.NewSession()
+	if err != nil {
+		return nil, -1, err
+	}
+	out := &capped{max: max}
+	sess.Stdout, sess.Stderr = out, out
+	err = sess.Run(command)
+	var exit *ssh.ExitError
+	switch {
+	case err == nil:
+		return out.b, 0, nil
+	case errors.As(err, &exit):
+		return out.b, exit.ExitStatus(), nil
+	}
+	return out.b, -1, err
+}
+
+type capped struct {
+	b   []byte
+	max int
+}
+
+func (c *capped) Write(p []byte) (int, error) {
+	if room := c.max - len(c.b); room > 0 {
+		c.b = append(c.b, p[:min(room, len(p))]...)
+	}
+	return len(p), nil
+}
+
+// dial signs in: first with no key (Tailscale SSH lets tailnet devices in
+// that way; x/crypto always tries "none" first), then with the phone's key.
+func (p Place) dial() (*ssh.Client, error) {
+	cfg := &ssh.ClientConfig{
+		User:    p.User,
+		Auth:    []ssh.AuthMethod{ssh.PublicKeys(p.Key)},
+		Timeout: 10 * time.Second,
+		BannerCallback: func(m string) error {
+			if p.Banner != nil {
+				p.Banner(m)
+			}
+			return nil
+		},
+		HostKeyCallback: func(_ string, _ net.Addr, k ssh.PublicKey) error {
+			fp := Fingerprint(k)
+			if p.HostKey == "" {
+				return UnknownHost{fp}
+			}
+			if fp != p.HostKey {
+				return fmt.Errorf("this computer's key changed (now %s). If you didn't reinstall it, don't connect", fp)
+			}
+			return nil
+		},
+	}
+	client, err := ssh.Dial("tcp", net.JoinHostPort(p.Host, strconv.Itoa(p.Port)), cfg)
+	if err != nil {
+		var u UnknownHost
+		if errors.As(err, &u) {
+			return nil, u
+		}
+		return nil, err
+	}
+	return client, nil
 }
 
 // keepalive notices a dead link within about 45 s, so the person can be
@@ -139,7 +195,7 @@ func (r *remote) Close() error {
 // KeystoreSigner is an ECDSA P-256 key whose signing happens elsewhere
 // (Android's keystore): sign gets the data and returns a DER signature.
 type KeystoreSigner struct {
-	Pub  ssh.PublicKey
+	Pub     ssh.PublicKey
 	SignDER func(data []byte) ([]byte, error)
 }
 

@@ -13,6 +13,7 @@ import "C"
 
 import (
 	"errors"
+	"strconv"
 	"strings"
 	"sync"
 	"unsafe"
@@ -60,22 +61,10 @@ var lastErr string
 //
 //export btOpenSSH
 func btOpenSSH(cols, rows C.int32_t, host *C.char, port C.int32_t, user, pub, hostKey, command *C.char) C.int32_t {
-	k, _, _, _, err := ssh.ParseAuthorizedKey([]byte(C.GoString(pub)))
-	if err != nil {
-		lastErr = "the phone's key is unreadable"
+	p, ok := place(host, port, user, pub, hostKey)
+	if !ok {
 		return -1
 	}
-	signer := term.KeystoreSigner{Pub: k, SignDER: func(d []byte) ([]byte, error) {
-		out := make([]byte, 256)
-		cd := C.CBytes(d)
-		defer C.free(cd)
-		n := C.bt_sign((*C.char)(cd), C.int(len(d)), (*C.char)(unsafe.Pointer(&out[0])), C.int(len(out)))
-		if n < 0 {
-			return nil, errors.New("the phone's keystore wouldn't sign")
-		}
-		return out[:n], nil
-	}}
-	p := term.Place{Host: C.GoString(host), Port: int(port), User: C.GoString(user), Key: signer, HostKey: C.GoString(hostKey)}
 	c, err := term.Dial(p, int(cols), int(rows), C.GoString(command))
 	if err != nil {
 		var u term.UnknownHost
@@ -92,6 +81,70 @@ func btOpenSSH(cols, rows C.int32_t, host *C.char, port C.int32_t, user, pub, ho
 	next++
 	sessions[next] = s
 	return C.int32_t(next)
+}
+
+// place reads a computer's details and wraps the phone's keystore key.
+func place(host *C.char, port C.int32_t, user, pub, hostKey *C.char) (term.Place, bool) {
+	k, _, _, _, err := ssh.ParseAuthorizedKey([]byte(C.GoString(pub)))
+	if err != nil {
+		lastErr = "the phone's key is unreadable"
+		return term.Place{}, false
+	}
+	signer := term.KeystoreSigner{Pub: k, SignDER: func(d []byte) ([]byte, error) {
+		out := make([]byte, 256)
+		cd := C.CBytes(d)
+		defer C.free(cd)
+		n := C.bt_sign((*C.char)(cd), C.int(len(d)), (*C.char)(unsafe.Pointer(&out[0])), C.int(len(out)))
+		if n < 0 {
+			return nil, errors.New("the phone's keystore wouldn't sign")
+		}
+		return out[:n], nil
+	}}
+	return term.Place{Host: C.GoString(host), Port: int(port), User: C.GoString(user), Key: signer, HostKey: C.GoString(hostKey), Banner: func(m string) {
+		bmu.Lock()
+		banner = m
+		bmu.Unlock()
+	}}, true
+}
+
+var (
+	bmu    sync.Mutex
+	banner string
+)
+
+// btBanner gives what a computer last said before letting the phone in (once).
+//
+//export btBanner
+func btBanner() *C.char {
+	bmu.Lock()
+	defer bmu.Unlock()
+	b := banner
+	banner = ""
+	return C.CString(b)
+}
+
+// btRunSSH runs one command with no terminal. It returns the exit code, a
+// newline, then the output (at most 1 MB), in *n bytes; or NULL with btError.
+//
+//export btRunSSH
+func btRunSSH(host *C.char, port C.int32_t, user, pub, hostKey, command *C.char, n *C.int) *C.char {
+	p, ok := place(host, port, user, pub, hostKey)
+	if !ok {
+		return nil
+	}
+	out, code, err := term.Run(p, C.GoString(command), 1<<20)
+	if err != nil {
+		var u term.UnknownHost
+		if errors.As(err, &u) {
+			lastErr = "unknown " + u.Fingerprint
+		} else {
+			lastErr = err.Error()
+		}
+		return nil
+	}
+	b := append([]byte(strconv.Itoa(code)+"\n"), out...)
+	*n = C.int(len(b))
+	return (*C.char)(C.CBytes(b))
 }
 
 //export btError
