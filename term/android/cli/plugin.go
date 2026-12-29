@@ -3,11 +3,15 @@ package main
 import (
 	"encoding/json"
 	"fmt"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"syscall"
 )
 
 const pluginHelp = "boldly plugin                 your plugins, and any that have a problem\n" +
 	"boldly plugin new <name>      a small working one to start from\n" +
-	"boldly plugin edit <name>     change it (or any editor: it's a file)\n" +
+	"boldly plugin edit <name>     change it in your EDITOR (vim; EDITOR=boldly for the touch editor)\n" +
 	"boldly plugin check <name>    does its manifest read right?\n" +
 	"boldly plugin try <name> [verb] a=b   run it here, before Boldly sees it\n" +
 	"boldly plugin on <name>       Boldly shows what it can do and asks\n" +
@@ -69,6 +73,16 @@ func plugin(a []string) {
 		fmt.Printf("%sIt's a short shell script: read it with cat, it explains itself.%s\n", dim, reset)
 		next("boldly plugin try "+name, "runs it here")
 	case "edit":
+		// Your EDITOR (vim here, unless you change it); EDITOR=boldly for the touch editor.
+		if ed := os.Getenv("EDITOR"); ed != "" && ed != "boldly" {
+			if bin, err := exec.LookPath(ed); err == nil {
+				f := filepath.Join(os.Getenv("HOME"), "boldly", "plugins", name)
+				if _, err := os.Stat(f); err != nil {
+					fail("No plugin called " + name + ". Make one: boldly plugin new " + name)
+				}
+				syscall.Exec(bin, []string{ed, f}, os.Environ())
+			}
+		}
 		ask(map[string]any{"op": "plugin.edit", "name": name})
 	case "check":
 		r := ask(map[string]any{"op": "plugin.check", "name": name})
