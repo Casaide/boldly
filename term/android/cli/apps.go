@@ -190,3 +190,29 @@ func copyApp(from, to string) {
 func editApp(name string) {
 	ask(map[string]any{"op": "ui.edit", "app": name})
 }
+
+// verbIn finds the first verb name in a manifest, CUE or JSON: the first
+// quoted key inside verbs.
+func verbIn(m string) string {
+	i := strings.Index(m, "verbs")
+	if i < 0 {
+		return ""
+	}
+	rest := m[i+5:]
+	for {
+		q := strings.IndexByte(rest, '"')
+		if q < 0 {
+			return ""
+		}
+		e := strings.IndexByte(rest[q+1:], '"')
+		if e < 0 {
+			return ""
+		}
+		w := rest[q+1 : q+1+e]
+		after := strings.TrimLeft(rest[q+2+e:], " \t")
+		if strings.HasPrefix(after, ":") && w != "" {
+			return w
+		}
+		rest = rest[q+2+e:]
+	}
+}

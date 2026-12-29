@@ -24,5 +24,5 @@ func place(name string, args []string) {
 		fmt.Fprintln(os.Stderr, "Tailscale wants you to check it's you first: "+r.Link)
 	}
 	fmt.Print(r.Out)
-	os.Exit(r.Code)
+	exit(r.Code)
 }

@@ -109,21 +109,20 @@ func ask(req map[string]any) reply {
 	case r.Old:
 		fail("Boldly is too old for this. Update Boldly to use capabilities")
 	case r.Denied:
-		fail("Not allowed: " + or(r.Error, "you said no"))
+		failCode("Not allowed: "+or(r.Error, "you said no"), 77)
 	case r.Error == "away":
-		fail("That app is away. Open it, then try again")
+		failCode("That app is away. Open it, then try again", 75)
 	case r.Error != "" || (r.OK != nil && !*r.OK):
 		fail(or(r.Error, "Boldly said no without a reason. Run boldly doctor and send a screenshot"))
 	}
 	return r
 }
 
-const newHelp = "\033[1mMaking one of yours\033[0m\n" +
-	"  1. Run capabilities until it does what you want    \033[2mboldly torch.set on=true\033[0m\n" +
-	"  2. Save it: grid button, then Save what I just ran \033[2mor: boldly save torch-on torch.set on=true\033[0m\n" +
-	"  3. Run it by name, from here or from Boldly's home \033[2mboldly torch-on\033[0m\n" +
-	"  Longer chains: grid button, then Put together.\n" +
-	"\033[2mPlain shell commands can't be saved yet; capabilities can.\033[0m\n"
+const newHelp = "\033[1mWrite a plugin\033[0m: a script that gives Boldly new capabilities\n" +
+	"  boldly plugin new hello      \033[2ma small working one, in ~/boldly/plugins\033[0m\n" +
+	"  boldly plugin try hello      \033[2mrun it here\033[0m\n" +
+	"  boldly plugin on hello       \033[2mBoldly asks, then it's in Capabilities\033[0m\n" +
+	"\033[2mSave one capability with its values: boldly save torch-on torch.set on=true\033[0m\n"
 
 // save stores one step as a routine of yours; Boldly asks first.
 func save(name, call string, args []string) {
@@ -241,11 +240,24 @@ func parse(args []string) map[string]any {
 
 func run(op, name string, args []string) {
 	params := parse(args)
+	stdinParams(params)
 	req := map[string]any{"op": op, "name": name, "params": params}
 	if op == "run" {
 		req["cause"] = "terminal"
 	}
 	r := ask(req)
+	if asJSON {
+		out := map[string]any{"result": r.Result}
+		if len(r.Held) > 0 && string(r.Held) != "null" {
+			out["held"] = r.Held
+		}
+		if len(r.Result) == 0 {
+			out["result"] = nil
+		}
+		b, _ := json.Marshal(out)
+		fmt.Println(string(b))
+		return
+	}
 	col := colour("phone")
 	show(col, r.Result, "")
 	if len(r.Held) > 0 && string(r.Held) != "null" && string(r.Held) != "[]" {
@@ -314,20 +326,26 @@ func or(a, b string) string {
 	return b
 }
 
-func fail(msg string) {
-	fmt.Fprintln(os.Stderr, red+msg+reset)
-	os.Exit(1)
+func fail(msg string) { failCode(msg, 1) }
+
+func failCode(msg string, code int) {
+	if st, err := os.Stderr.Stat(); err == nil && st.Mode()&os.ModeCharDevice != 0 && os.Getenv("NO_COLOR") == "" {
+		msg = red + msg + reset
+	}
+	fmt.Fprintln(os.Stderr, msg)
+	exit(code)
 }
 
 func main() {
-	a := os.Args[1:]
+	a := setup(os.Args[1:])
+	defer exit(0)
 	switch {
 	case len(a) == 0:
 		list("")
 	case a[0] == "list":
 		list(strings.Join(a[1:], " "))
 	case a[0] == "help" || a[0] == "-h" || a[0] == "--help":
-		fmt.Println("boldly                  what this phone can do\nboldly list <words>     find one\nboldly <name> a=b       run one\nboldly try <name> a=b   see what it would do first\nboldly apps              apps made from files, like the scanner\nboldly open|show|edit <app>   run it, read how it works, change it\nboldly copy <app> <new>  start your own from one\nboldly restore <app>     put an example back how it came\nboldly new               how to make one of yours\nboldly save <name> <capability> a=b   save it as yours\nboldly watch <group> a=b  live readings, e.g. boldly watch sensors sensors=magnet\nboldly doctor           check the link to Boldly, step by step\n\nYour computers have their own command, named as you named them:\nmac                     a shell on it, in a new tab\nmac claude              open Claude Code there, or go back to it\nmac <command>           run one thing there, e.g. mac uptime")
+		fmt.Println("boldly                  what this phone can do\nboldly list <words>     find one\nboldly <name> a=b       run one\nboldly try <name> a=b   see what it would do first\nboldly apps              apps made from files, like the scanner\nboldly open|show|edit <app>   run it, read how it works, change it\nboldly copy <app> <new>  start your own from one\nboldly restore <app>     put an example back how it came\nboldly plugin            your plugins: scripts that add capabilities (boldly plugin help)\nboldly save <name> <capability> a=b   save it with its values, as yours\nboldly watch <group> a=b  live readings, e.g. boldly watch sensors sensors=magnet\nboldly doctor           check the link to Boldly, step by step\n\nIn scripts: --json prints JSON; a JSON object on stdin adds values;\nexit 0 done, 1 failed, 75 away, 77 not allowed. No colour unless it's a terminal.\n\nYour computers have their own command, named as you named them:\nmac                     a shell on it, in a new tab\nmac claude              open Claude Code there, or go back to it\nmac <command>           run one thing there, e.g. mac uptime")
 	case a[0] == "watch" && len(a) > 1:
 		watch(strings.TrimSuffix(a[1], ".watch"), a[2:])
 	case a[0] == "apps":
@@ -349,6 +367,8 @@ func main() {
 	case a[0] == "delete" && len(a) > 1:
 		ask(map[string]any{"op": "delete", "name": a[1], "cause": "terminal"})
 		fmt.Println(colour("phone") + "●" + reset + " deleted " + a[1])
+	case a[0] == "plugin" || a[0] == "plugins":
+		plugin(a[1:])
 	case a[0] == "place" && len(a) > 1:
 		place(a[1], a[2:])
 	case a[0] == "doctor":
