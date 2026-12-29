@@ -1,0 +1,51 @@
+{
+  "boldly": 1,
+  "manifest": {
+    "name": "ekho",
+    "version": "0.1.0",
+    "summary": "Messages over a LoRa radio, IRC, Nostr and Bluetooth",
+    "group": "ekho",
+    "entities": {
+      "node": {"label": "name", "sub": "id", "value": "${heard|ago}", "rows": [{"label": "Signal", "field": "snr"}, {"label": "Hops", "field": "hops"}]},
+      "message": {"label": "from", "sub": "where", "text": "text", "value": "${at|ago}"},
+      "channel": {"label": "name", "sub": "way"},
+      "chat": {"label": "name", "sub": "last", "value": "${at|ago}"}
+    },
+    "verbs": {
+      "lora.status": {"title": "Radio status", "tier": "read", "shape": "card", "params": {}},
+      "lora.heard": {"title": "Who's in range", "tier": "read", "shape": "list", "result": "node", "items": "nodes",
+        "params": {"minutes?": "int & >=1 & <=1440 | *15"}},
+      "lora.channels": {"title": "Radio channels", "tier": "read", "shape": "list", "result": "channel", "items": "channels", "params": {}},
+      "lora.recent": {"title": "Recent on LoRa", "tier": "read", "shape": "list", "result": "message", "items": "messages",
+        "params": {"channel?": "string", "limit?": "int & >=1 & <=200 | *30"}},
+      "irc.channels": {"title": "IRC channels", "tier": "read", "shape": "list", "result": "channel", "items": "channels", "params": {}},
+      "irc.recent": {"title": "Latest on IRC", "tier": "read", "shape": "list", "result": "message", "items": "messages",
+        "params": {"channel": "string", "limit?": "int & >=1 & <=200 | *30"}},
+      "place.recent": {"title": "Latest in a place", "tier": "read", "shape": "list", "result": "message", "items": "messages",
+        "params": {"place": "string", "limit?": "int & >=1 & <=200 | *30"}},
+      "chat.list": {"title": "Chats", "tier": "read", "role": "private", "shape": "list", "result": "chat", "items": "chats", "params": {}},
+      "chat.recent": {"title": "Messages with someone", "tier": "read", "role": "private", "shape": "list", "result": "message", "items": "messages",
+        "params": {"with": "string", "limit?": "int & >=1 & <=200 | *30"}},
+      "message.since": {"title": "New messages", "tier": "read", "role": "private", "shape": "list", "result": "message", "items": "messages",
+        "params": {"after?": "string"}},
+      "message.send": {"title": "Send a message", "tier": "act", "role": "send", "confirm": true,
+        "params": {"to": "string", "text": "string & =~\"^.{1,800}$\""}}
+    }
+  },
+  "glyphs": {
+    "lora.status": "antenna",
+    "lora.heard": "radar",
+    "lora.channels": "hash",
+    "lora.recent": "waves",
+    "irc.channels": "hash",
+    "irc.recent": "chat",
+    "place.recent": "pin",
+    "chat.list": "people",
+    "chat.recent": "chat",
+    "message.since": "bell",
+    "message.send": "send"
+  },
+  "events": {
+    "message.arrived": {"title": "When a message arrives", "read": "message.since"}
+  }
+}
