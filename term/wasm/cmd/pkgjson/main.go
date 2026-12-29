@@ -40,13 +40,14 @@ func pack(dir string) error {
 	if err := v.Decode(&p); err != nil {
 		return err
 	}
-	p.Hashes = map[string]string{}
+	p.Hashes, p.Sizes = map[string]string{}, map[string]int64{}
 	for _, f := range p.Commands {
 		h, err := wasm.Hash(filepath.Join(dir, f))
 		if err != nil {
 			return err
 		}
-		p.Hashes[f] = h
+		st, _ := os.Stat(filepath.Join(dir, f))
+		p.Hashes[f], p.Sizes[f] = h, st.Size()
 	}
 	b, _ := json.MarshalIndent(p, "", "  ")
 	return os.WriteFile(filepath.Join(dir, "package.json"), append(b, '\n'), 0o644)

@@ -10,6 +10,9 @@
 	licence:  string & !=""
 	// commands: the names you type, each run by one .wasm file in the folder.
 	commands: [=~"^[a-z][a-z0-9._-]*$"]: =~"\\.wasm$"
+	// download: where a .wasm that doesn't come with Terminal is fetched from.
+	// The file must match the hash the build recorded, so the host isn't trusted.
+	download?: [=~"\\.wasm$"]: =~"^https://"
 	// env: set for every run, like PYTHON_BASIC_REPL: "1".
 	env?: [=~"^[A-Z_][A-Z0-9_]*$"]: string
 	// cant: what it can't do, in plain words, shown by pkg.

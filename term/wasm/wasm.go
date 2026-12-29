@@ -49,9 +49,11 @@ type Package struct {
 	Licence  string            `json:"licence"`
 	Commands map[string]string `json:"commands"` // command -> .wasm file in the folder
 	May      May               `json:"may"`
-	Env      map[string]string `json:"env"`    // set for every run
-	Cant     []string          `json:"cant"`   // what it can't do, said plainly in pkg
-	Hashes   map[string]string `json:"hashes"` // .wasm file -> "sha256:<hex>"
+	Env      map[string]string `json:"env"`      // set for every run
+	Cant     []string          `json:"cant"`     // what it can't do, said plainly in pkg
+	Hashes   map[string]string `json:"hashes"`   // .wasm file -> "sha256:<hex>"
+	Sizes    map[string]int64  `json:"sizes"`    // .wasm file -> bytes
+	Download map[string]string `json:"download"` // .wasm file -> https URL, for files not in the app
 	Dir      string            `json:"-"`
 }
 
@@ -125,6 +127,31 @@ type Run struct {
 // ErrChanged means a .wasm file no longer matches the hash in its manifest.
 var ErrChanged = errors.New("package file changed since it was checked")
 
+// ErrNotHere means the package is known but its files aren't downloaded yet.
+var ErrNotHere = errors.New("not on this phone yet")
+
+// Here says whether every file the package needs is on the phone.
+func (p *Package) Here() bool {
+	for _, f := range p.Commands {
+		if _, err := os.Stat(filepath.Join(p.Dir, f)); err != nil {
+			return false
+		}
+	}
+	return true
+}
+
+// Missing is how many bytes still have to be downloaded.
+func (p *Package) Missing() (n int64) {
+	seen := map[string]bool{}
+	for _, f := range p.Commands {
+		if _, err := os.Stat(filepath.Join(p.Dir, f)); err != nil && !seen[f] {
+			seen[f] = true
+			n += p.Sizes[f]
+		}
+	}
+	return n
+}
+
 // Start runs the command and returns its exit code. It doesn't watch ctx while
 // the program runs: that check costs about 4 times the speed in wazero, so a
 // command runs in its own process and Ctrl-C ends the process (see pkg).
@@ -183,6 +210,9 @@ func (r Run) Prepared() bool {
 func (r Run) compile(ctx context.Context) (wazero.Runtime, wazero.CompiledModule, error) {
 	file := r.Package.Commands[r.Command]
 	path := filepath.Join(r.Package.Dir, file)
+	if _, err := os.Stat(path); errors.Is(err, os.ErrNotExist) {
+		return nil, nil, ErrNotHere
+	}
 	if err := r.check(path, r.Package.Hashes[file]); err != nil {
 		return nil, nil, err
 	}

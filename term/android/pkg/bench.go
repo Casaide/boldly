@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"fmt"
+	"github.com/casaide/boldly/term/wasm"
 	"math/rand"
 	"os"
 	"os/exec"
@@ -78,8 +79,17 @@ func bench() int {
 	add := func(f string, a ...any) { lines = append(lines, fmt.Sprintf(f, a...)) }
 	add("Boldly packages · %s · Android %s · %s", prop("ro.product.model"), prop("ro.build.version.release"), runtime.GOARCH)
 
-	var prep []string
+	here := func(c string) bool { p, err := wasm.Find(root(), c); return err == nil && p.Here() }
+	var cmds []string
 	for _, c := range []string{"rg", "jq", "python"} {
+		if here(c) {
+			cmds = append(cmds, c)
+		} else {
+			add("%s: not downloaded, so not timed (pkg add %s)", c, c)
+		}
+	}
+	var prep, start []string
+	for _, c := range cmds {
 		fmt.Fprintf(os.Stderr, "%sPreparing %s from scratch…%s\n", dim, c, reset)
 		r := do("cold", c)
 		prep = append(prep, fmt.Sprintf("%s %s", c, secs(r)))
@@ -88,28 +98,40 @@ func bench() int {
 	add("ready the first time: %s", strings.Join(prep, ", "))
 
 	fmt.Fprintf(os.Stderr, "%sTiming…%s\n", dim, reset)
-	sv := best(3, func() result { return do("run", "rg", "--version") })
-	jv := best(3, func() result { return do("run", "jq", "--version") })
-	pv := best(3, func() result { return do("run", "python", "-c", "pass") })
-	add("start: rg %s, jq %s, python %s", ms(sv), ms(jv), ms(pv))
+	var rs []result
+	quick := map[string][]string{"rg": {"--version"}, "jq": {"--version"}, "python": {"-c", "pass"}}
+	for _, c := range cmds {
+		r := best(3, func() result { return do(append([]string{"run", c}, quick[c]...)...) })
+		start = append(start, fmt.Sprintf("%s %s", c, ms(r)))
+		rs = append(rs, r)
+	}
+	add("start: %s", strings.Join(start, ", "))
 
-	rg := best(3, func() result { return do("run", "rg", "-c", "zebra", "corpus") })
-	gp := best(3, func() result { return sh("grep -rc zebra corpus | wc -l") })
-	add("rg, %d MB in %d files: %s, %s memory", files*fileKB/1000, files, ms(rg), mb(rg))
-	add("phone's own grep, same files: %s", ms(gp))
-
-	jq := best(3, func() result { return do("run", "jq", "[.[] | select(.n % 7 == 0)] | length", "data.json") })
-	add("jq, 4 MB of JSON: %s, %s memory", ms(jq), mb(jq))
-
-	py := best(3, func() result { return do("run", "python", "bench.py") })
-	add("python, small script: %s, %s memory", ms(py), mb(py))
-
-	pipe := best(3, func() result {
-		return sh("rg --json zebra corpus | jq -c 'select(.type == \"match\") | .data.line_number' | wc -l")
-	})
-	add("pipe rg | jq | wc: %s", ms(pipe))
-
-	for _, r := range []result{sv, jv, pv, rg, jq, py, pipe} {
+	if here("rg") {
+		rg := best(3, func() result { return do("run", "rg", "-c", "zebra", "corpus") })
+		gp := best(3, func() result { return sh("grep -rc zebra corpus | wc -l") })
+		add("rg, %d MB in %d files: %s, %s memory", files*fileKB/1000, files, ms(rg), mb(rg))
+		add("phone's own grep, same files: %s", ms(gp))
+		rs = append(rs, rg)
+	}
+	if here("jq") {
+		jq := best(3, func() result { return do("run", "jq", "[.[] | select(.n % 7 == 0)] | length", "data.json") })
+		add("jq, 4 MB of JSON: %s, %s memory", ms(jq), mb(jq))
+		rs = append(rs, jq)
+	}
+	if here("python") {
+		py := best(3, func() result { return do("run", "python", "bench.py") })
+		add("python, small script: %s, %s memory", ms(py), mb(py))
+		rs = append(rs, py)
+	}
+	if here("rg") && here("jq") {
+		pipe := best(3, func() result {
+			return sh("rg --json zebra corpus | jq -c 'select(.type == \"match\") | .data.line_number' | wc -l")
+		})
+		add("pipe rg | jq | wc: %s", ms(pipe))
+		rs = append(rs, pipe)
+	}
+	for _, r := range rs {
 		if !r.ok {
 			add("problem: %s", firstLine(r.out))
 		}

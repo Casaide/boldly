@@ -12,6 +12,7 @@ package main
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"os"
 	"os/signal"
@@ -42,6 +43,10 @@ func main() {
 		os.Exit(bench())
 	case "prepare":
 		os.Exit(prepare())
+	case "add":
+		os.Exit(add(args[1:]))
+	case "remove":
+		os.Exit(remove(args[1:]))
 	case "_step": // one timed step of the bench, in its own process
 		os.Exit(step(args[1:]))
 	case "help", "-h", "--help":
@@ -53,6 +58,8 @@ func main() {
 }
 
 const help = "pkg          what's installed and what each may touch\n" +
+	"pkg add <name>     download one that doesn't come with Terminal (checked against its pinned hash)\n" +
+	"pkg remove <name>  delete a downloaded one to free space\n" +
 	"pkg prepare  get them all ready to start quickly (Terminal does this after an update)\n" +
 	"pkg bench    time them on this phone, then paste the result back\n"
 
@@ -100,6 +107,10 @@ func command(name string, args []string) int {
 	signal.Notify(sig, os.Interrupt, syscall.SIGTERM)
 	go func() { <-sig; os.Exit(130) }()
 	code, err := r.Start(context.Background())
+	if errors.Is(err, wasm.ErrNotHere) {
+		fmt.Fprintf(os.Stderr, "%s isn't on this phone yet. Get it (%s) with: pkg add %s\n", name, size(r.Package.Missing()), r.Package.Name)
+		return 127
+	}
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "%s: %v\n", name, err)
 	}
@@ -119,6 +130,9 @@ func list() int {
 		}
 		sort.Strings(cmds)
 		say("%s%s%s %s%s%s  %s", bold, strings.Join(cmds, ", "), reset, dim, p.Version, reset, p.Summary)
+		if !p.Here() {
+			say("  %snot downloaded (%s): pkg add %s%s", green, size(p.Missing()), p.Name, reset)
+		}
 		say("  %s%s%s", dim, may(p), reset)
 		for _, c := range p.Cant {
 			say("  %scan't: %s%s", dim, c, reset)
@@ -172,7 +186,7 @@ func prepare() int {
 			}
 			done[f] = true
 			r, _ := run(c, nil)
-			if r.Prepared() {
+			if !p.Here() || r.Prepared() {
 				continue
 			}
 			if tty(os.Stdout) {
@@ -197,4 +211,79 @@ func say(format string, a ...any) {
 	for _, l := range wrap(fmt.Sprintf(format, a...), columns(1)) {
 		fmt.Println(l)
 	}
+}
+
+func size(n int64) string {
+	if n < 1<<20 {
+		return fmt.Sprintf("%d KB", n>>10)
+	}
+	return fmt.Sprintf("%d MB", (n+1<<19)>>20)
+}
+
+func find(args []string) (*wasm.Package, bool) {
+	if len(args) != 1 {
+		fmt.Fprint(os.Stderr, help)
+		return nil, false
+	}
+	ps, _ := wasm.All(root())
+	for _, p := range ps {
+		if p.Name == args[0] {
+			return p, true
+		}
+		if _, ok := p.Commands[args[0]]; ok {
+			return p, true
+		}
+	}
+	fmt.Fprintf(os.Stderr, "pkg: no package called %s (pkg lists them)\n", args[0])
+	return nil, false
+}
+
+// add downloads a package's files, checks them, and gets it ready.
+func add(args []string) int {
+	p, ok := find(args)
+	if !ok {
+		return 2
+	}
+	if p.Here() {
+		say("%s is already here.", p.Name)
+		return 0
+	}
+	// Go looks for certificates where older Android kept them; point it at today's.
+	if os.Getenv("SSL_CERT_DIR") == "" && os.Getenv("GIT_SSL_CAPATH") != "" {
+		os.Setenv("SSL_CERT_DIR", os.Getenv("GIT_SSL_CAPATH"))
+	}
+	show := tty(os.Stdout)
+	last := int64(-1)
+	err := p.Fetch(context.Background(), func(done, total int64) {
+		if pc := done * 100 / max(total, 1); show && pc != last {
+			last = pc
+			fmt.Printf("\r%sDownloading %s: %d%% of %s%s", dim, p.Name, pc, size(total), reset)
+		}
+	})
+	if show {
+		fmt.Println()
+	}
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "pkg add:", err)
+		return 1
+	}
+	say("%sChecked against its pinned hash.%s", dim, reset)
+	if prepare() != 0 {
+		return 1
+	}
+	say("%s$%s %s is ready.", green, reset, p.Name)
+	return 0
+}
+
+func remove(args []string) int {
+	p, ok := find(args)
+	if !ok {
+		return 2
+	}
+	if err := p.Remove(); err != nil {
+		fmt.Fprintln(os.Stderr, "pkg remove:", err)
+		return 1
+	}
+	say("Removed %s. pkg add %s gets it back.", p.Name, p.Name)
+	return 0
 }
