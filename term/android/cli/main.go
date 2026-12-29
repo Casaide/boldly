@@ -101,6 +101,21 @@ func ask(req map[string]any) reply {
 	return r
 }
 
+const newHelp = "\033[1mMaking one of yours\033[0m\n" +
+	"  1. Run capabilities until it does what you want    \033[2mboldly torch.set on=true\033[0m\n" +
+	"  2. Save it: grid button, then Save what I just ran \033[2mor: boldly save torch-on torch.set on=true\033[0m\n" +
+	"  3. Run it by name, from here or from Boldly's home \033[2mboldly torch-on\033[0m\n" +
+	"  Longer chains: grid button, then Put together.\n" +
+	"\033[2mPlain shell commands can't be saved yet; capabilities can.\033[0m\n"
+
+// save stores one step as a routine of yours; Boldly asks first.
+func save(name, call string, args []string) {
+	r := ask(map[string]any{"op": "save", "name": name, "title": name, "glyph": "spark", "cause": "terminal",
+		"steps": []any{map[string]any{"call": call, "with": parse(args)}}})
+	_ = r
+	fmt.Printf("%s●%s saved. Run it with %sboldly %s%s\n", colour("phone"), reset, bold, name, reset)
+}
+
 // doctor prints each step of reaching Boldly, so one screenshot shows what broke.
 func doctor() {
 	r := ask(map[string]any{"op": "doctor"})
@@ -292,9 +307,16 @@ func main() {
 	case a[0] == "list":
 		list(strings.Join(a[1:], " "))
 	case a[0] == "help" || a[0] == "-h" || a[0] == "--help":
-		fmt.Println("boldly                  what this phone can do\nboldly list <words>     find one\nboldly <name> a=b       run one\nboldly try <name> a=b   see what it would do first\nboldly watch <group> a=b  live readings, e.g. boldly watch sensors sensors=magnet\nboldly doctor           check the link to Boldly, step by step")
+		fmt.Println("boldly                  what this phone can do\nboldly list <words>     find one\nboldly <name> a=b       run one\nboldly try <name> a=b   see what it would do first\nboldly new               how to make one of yours\nboldly save <name> <capability> a=b   save it as yours\nboldly watch <group> a=b  live readings, e.g. boldly watch sensors sensors=magnet\nboldly doctor           check the link to Boldly, step by step")
 	case a[0] == "watch" && len(a) > 1:
 		watch(strings.TrimSuffix(a[1], ".watch"), a[2:])
+	case a[0] == "new":
+		fmt.Print(newHelp)
+	case a[0] == "save" && len(a) > 2:
+		save(a[1], a[2], a[3:])
+	case a[0] == "delete" && len(a) > 1:
+		ask(map[string]any{"op": "delete", "name": a[1], "cause": "terminal"})
+		fmt.Println(colour("phone") + "●" + reset + " deleted " + a[1])
 	case a[0] == "doctor":
 		doctor()
 	case a[0] == "try" && len(a) > 1:
