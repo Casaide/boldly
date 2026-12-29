@@ -97,7 +97,14 @@ func restoreApp(name string) {
 	fmt.Printf("%s●%s %s is back to how it came.\n", colours[0], reset, name)
 }
 
-// paint colours JSON for reading: keys blue, text green, numbers and words yellow.
+// Code colours shared with Boldly's code view.
+const (
+	cKey = "\033[38;2;123;92;230m" // #7B5CE6
+	cStr = "\033[38;2;30;159;111m" // #1E9F6F
+	cNum = "\033[38;2;224;96;58m"  // #E0603A
+)
+
+// paint colours JSON for reading, as Boldly's code view does.
 func paint(s string) string {
 	var b strings.Builder
 	inStr, key := false, false
@@ -109,7 +116,7 @@ func paint(s string) string {
 			if j < 0 {
 				j = len(s) - i
 			}
-			b.WriteString(dim + s[i:i+j] + reset)
+			b.WriteString(dim + "\033[3m" + s[i:i+j] + reset)
 			i += j - 1
 		case inStr:
 			b.WriteByte(c)
@@ -124,9 +131,9 @@ func paint(s string) string {
 			j := strings.IndexByte(s[i+1:], '"')
 			key = j >= 0 && strings.HasPrefix(strings.TrimLeft(s[i+1+j+1:], " "), ":")
 			if key {
-				b.WriteString("\033[34m")
+				b.WriteString(cKey)
 			} else {
-				b.WriteString("\033[32m")
+				b.WriteString(cStr)
 			}
 			b.WriteByte(c)
 			inStr = true
@@ -135,7 +142,7 @@ func paint(s string) string {
 			for j < len(s) && strings.IndexByte(",}] \n\t\r", s[j]) < 0 {
 				j++
 			}
-			b.WriteString("\033[33m" + s[i:j] + reset)
+			b.WriteString(cNum + s[i:j] + reset)
 			i = j - 1
 		default:
 			b.WriteByte(c)
