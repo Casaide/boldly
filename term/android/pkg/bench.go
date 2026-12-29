@@ -76,7 +76,7 @@ func bench() int {
 
 	var lines []string
 	add := func(f string, a ...any) { lines = append(lines, fmt.Sprintf(f, a...)) }
-	add("Boldly packages bench · %s · Android %s · %s", prop("ro.product.model"), prop("ro.build.version.release"), runtime.GOARCH)
+	add("Boldly packages · %s · Android %s · %s", prop("ro.product.model"), prop("ro.build.version.release"), runtime.GOARCH)
 
 	var prep []string
 	for _, c := range []string{"rg", "jq", "python"} {
@@ -85,23 +85,24 @@ func bench() int {
 		prep = append(prep, fmt.Sprintf("%s %s", c, secs(r)))
 		do("warm", c) // and keep it ready in the real cache
 	}
-	add("prepare (first start ever): %s", strings.Join(prep, " · "))
+	add("ready the first time: %s", strings.Join(prep, ", "))
 
 	fmt.Fprintf(os.Stderr, "%sTiming…%s\n", dim, reset)
 	sv := best(3, func() result { return do("run", "rg", "--version") })
 	jv := best(3, func() result { return do("run", "jq", "--version") })
 	pv := best(3, func() result { return do("run", "python", "-c", "pass") })
-	add("start: rg %s · jq %s · python %s", ms(sv), ms(jv), ms(pv))
+	add("start: rg %s, jq %s, python %s", ms(sv), ms(jv), ms(pv))
 
 	rg := best(3, func() result { return do("run", "rg", "-c", "zebra", "corpus") })
 	gp := best(3, func() result { return sh("grep -rc zebra corpus | wc -l") })
-	add("rg, %d MB in %d files: %s, %s (phone's own grep %s)", files*fileKB/1000, files, ms(rg), mb(rg), ms(gp))
+	add("rg, %d MB in %d files: %s, %s memory", files*fileKB/1000, files, ms(rg), mb(rg))
+	add("phone's own grep, same files: %s", ms(gp))
 
 	jq := best(3, func() result { return do("run", "jq", "[.[] | select(.n % 7 == 0)] | length", "data.json") })
-	add("jq, 4 MB of JSON: %s, %s", ms(jq), mb(jq))
+	add("jq, 4 MB of JSON: %s, %s memory", ms(jq), mb(jq))
 
 	py := best(3, func() result { return do("run", "python", "bench.py") })
-	add("python, small script: %s, %s", ms(py), mb(py))
+	add("python, small script: %s, %s memory", ms(py), mb(py))
 
 	pipe := best(3, func() result {
 		return sh("rg --json zebra corpus | jq -c 'select(.type == \"match\") | .data.line_number' | wc -l")
@@ -113,11 +114,13 @@ func bench() int {
 			add("problem: %s", firstLine(r.out))
 		}
 	}
-	fmt.Printf("\n%s%s%s\n", bold, lines[0], reset)
+	say("")
+	say("%s%s%s", bold, lines[0], reset)
 	for _, l := range lines[1:] {
-		fmt.Println("  " + l)
+		say("  %s", l)
 	}
-	fmt.Printf("\n%sCopy the lines above and paste them back to Claude.%s\n", green, reset)
+	say("")
+	say("%sCopy the lines above and paste them back to Claude.%s", green, reset)
 	return 0
 }
 

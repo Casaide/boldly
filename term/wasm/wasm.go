@@ -26,9 +26,11 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 
 	"github.com/tetratelabs/wazero"
+	"github.com/tetratelabs/wazero/experimental"
 	"github.com/tetratelabs/wazero/imports/wasi_snapshot_preview1"
 	"github.com/tetratelabs/wazero/sys"
 )
@@ -47,6 +49,8 @@ type Package struct {
 	Licence  string            `json:"licence"`
 	Commands map[string]string `json:"commands"` // command -> .wasm file in the folder
 	May      May               `json:"may"`
+	Env      map[string]string `json:"env"`    // set for every run
+	Cant     []string          `json:"cant"`   // what it can't do, said plainly in pkg
 	Hashes   map[string]string `json:"hashes"` // .wasm file -> "sha256:<hex>"
 	Dir      string            `json:"-"`
 }
@@ -125,28 +129,12 @@ var ErrChanged = errors.New("package file changed since it was checked")
 // the program runs: that check costs about 4 times the speed in wazero, so a
 // command runs in its own process and Ctrl-C ends the process (see pkg).
 func (r Run) Start(ctx context.Context) (int, error) {
-	file := r.Package.Commands[r.Command]
-	path := filepath.Join(r.Package.Dir, file)
-	if err := r.check(path, r.Package.Hashes[file]); err != nil {
-		return 1, err
-	}
-	b, err := os.ReadFile(path)
+	rt, mod, err := r.compile(ctx)
 	if err != nil {
 		return 1, err
 	}
-	cfg := wazero.NewRuntimeConfigCompiler()
-	if r.Cache != "" {
-		if c, err := wazero.NewCompilationCacheWithDir(r.Cache); err == nil {
-			cfg = cfg.WithCompilationCache(c)
-		}
-	}
-	rt := wazero.NewRuntimeWithConfig(ctx, cfg)
 	defer rt.Close(context.Background())
 	wasi_snapshot_preview1.MustInstantiate(ctx, rt)
-	mod, err := rt.CompileModule(ctx, b)
-	if err != nil {
-		return 1, err
-	}
 	mc := wazero.NewModuleConfig().WithName("").
 		WithArgs(append([]string{r.Command}, r.Args...)...).
 		WithStdin(r.Stdin).WithStdout(r.Stdout).WithStderr(r.Stderr).
@@ -157,10 +145,13 @@ func (r Run) Start(ctx context.Context) (int, error) {
 			mc = mc.WithEnv(k, v)
 		}
 	}
+	for k, v := range r.Package.Env {
+		mc = mc.WithEnv(k, v)
+	}
 	if _, ok := r.Package.May.Files["."]; ok {
 		mc = mc.WithEnv("PWD", "/") // the folder you're in is the root it sees (Go reads PWD)
 	}
-	_, err = rt.InstantiateModule(ctx, mod, mc)
+	_, err = rt.InstantiateModule(experimental.WithMemoryAllocator(ctx, mmapped), mod, mc)
 	var exit *sys.ExitError
 	switch {
 	case err == nil:
@@ -173,27 +164,59 @@ func (r Run) Start(ctx context.Context) (int, error) {
 
 // Prepare compiles the command into the cache without running it.
 func (r Run) Prepare(ctx context.Context) error {
+	rt, _, err := r.compile(ctx)
+	if err == nil {
+		rt.Close(ctx)
+	}
+	return err
+}
+
+// Prepared says whether the command is already compiled in the cache, so
+// starting it is quick.
+func (r Run) Prepared() bool {
+	_, err := os.Stat(r.mark("prepared"))
+	return err == nil
+}
+
+// compile checks the file, then compiles it on every core, or loads it from
+// the cache. One compile per file at a time: a second waits, then loads.
+func (r Run) compile(ctx context.Context) (wazero.Runtime, wazero.CompiledModule, error) {
 	file := r.Package.Commands[r.Command]
 	path := filepath.Join(r.Package.Dir, file)
 	if err := r.check(path, r.Package.Hashes[file]); err != nil {
-		return err
+		return nil, nil, err
 	}
 	b, err := os.ReadFile(path)
 	if err != nil {
-		return err
+		return nil, nil, err
 	}
 	cfg := wazero.NewRuntimeConfigCompiler()
 	if r.Cache != "" {
 		c, err := wazero.NewCompilationCacheWithDir(r.Cache)
 		if err != nil {
-			return err
+			return nil, nil, err
 		}
 		cfg = cfg.WithCompilationCache(c)
+		unlock := lock(r.mark("locks"))
+		defer unlock()
 	}
 	rt := wazero.NewRuntimeWithConfig(ctx, cfg)
-	defer rt.Close(ctx)
-	_, err = rt.CompileModule(ctx, b)
-	return err
+	mod, err := rt.CompileModule(experimental.WithCompilationWorkers(ctx, runtime.NumCPU()), b)
+	if err != nil {
+		rt.Close(ctx)
+		return nil, nil, err
+	}
+	if r.Cache != "" && !r.Prepared() {
+		os.MkdirAll(filepath.Dir(r.mark("prepared")), 0o700)
+		os.WriteFile(r.mark("prepared"), nil, 0o600)
+	}
+	return rt, mod, nil
+}
+
+// mark is a file in the cache named for the command's .wasm hash.
+func (r Run) mark(kind string) string {
+	h := strings.TrimPrefix(r.Package.Hashes[r.Package.Commands[r.Command]], "sha256:")
+	return filepath.Join(r.Cache, kind, h)
 }
 
 // mounts gives the program only the places its manifest names. The folder
