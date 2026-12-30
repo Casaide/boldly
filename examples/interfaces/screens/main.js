@@ -4,6 +4,7 @@
 import { parse } from './cue.js'
 import { draw, action, reset } from './view.js'
 import * as live from './live.js'
+import * as player from './player.js'
 
 const $ = s => document.querySelector(s)
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))
@@ -66,12 +67,18 @@ async function update () {
 // paint draws the whole screen again from the files and the live values.
 function paint () {
   const keep = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.key : null
+  // and where each row was scrolled to, so a refresh never moves what's under the cursor.
+  const along = [].map.call(document.querySelectorAll('#screen .cards'), r => r.scrollLeft)
+  const down = $('#screen').scrollTop
   reset()
   const d = live.data()
   night()
   $('#screen').innerHTML = kind === 'tv' ? tv(d) : kind === 'wall' ? wall(d) : tablet(d)
+  ;[].forEach.call(document.querySelectorAll('#screen .cards'), (r, i) => { r.scrollLeft = along[i] || 0 })
+  $('#screen').scrollTop = down
+  if (typeof ends === 'function') ends()
   if (sheet) openSheet(sheet, true)
-  // Redrawing must never lose the remote's place.
+  // Redrawing must never lose the remote's place,
   if (keep) { const el = document.querySelector('[data-key="' + keep + '"]'); if (el) focus(el, true) }
 }
 
@@ -111,7 +118,7 @@ const HUES = [['#2F6FE0', 'rgba(47,111,224,.14)'], ['#6A4FE0', 'rgba(106,79,224,
 function poster (f) {
   const t = f.name || f.title || ''
   const h = HUES[[].reduce.call(t, (a, ch) => a + ch.charCodeAt(0), 0) % HUES.length]
-  const sub = [f.year, f.left ? f.left + ' left' : ''].filter(Boolean).join(' · ')
+  const sub = [f.sub || f.year, f.left ? f.left + ' left' : ''].filter(Boolean).join(' · ')
   // The plugin's own picture when it has one (passed through the engine, so the TV never sees the key); the ring stands in otherwise.
   const pic = f.image ? `<span class="pic" style="background-image:url('${esc(f.image)}')"></span>` : `<span class="ring">${esc((f.series || f.title || '?').replace(/^(The|A) /, '')[0])}</span>`
   return `<button class="card poster${f.image ? ' has-pic' : ''}" style="--c:${h[0]};--t:${h[1]}" data-f data-play="${esc(f.id)}" data-title="${esc(t)}" data-key="m-${esc(f.id)}">
@@ -129,7 +136,9 @@ function rows (list, d) {
       const src = d[row.from]
       cards = (src && src.media ? src.media : []).map(poster).join('')
     }
-    return cards ? `<section class="shelf"><h2>${esc(row.title)}</h2><div class="cards">${cards}</div></section>` : ''
+    // ‹ › at the row's ends, for a TV browser that steers a cursor instead of focus.
+    return cards ? `<section class="shelf"><h2>${esc(row.title)}</h2><div class="cards">${cards}</div>
+      <button class="nudge prev" data-nudge="-1" aria-label="Back along ${esc(row.title)}">‹</button><button class="nudge next" data-nudge="1" aria-label="More of ${esc(row.title)}">›</button></section>` : ''
   }).join('')
 }
 
@@ -226,8 +235,10 @@ function arm (el, go) {
   setTimeout(() => el.classList.remove('sure'), 5000)
 }
 
-// play sends a film to the TV named in the screen file (a Jellyfin player).
+// play plays a film right here (play: "here" in the screen file), or sends it to the
+// Jellyfin player of that name in device.list.
 async function play (id, title) {
+  if (screen.play === 'here') return player.play(id, title, note)
   const d = live.data()
   const tv = d.devices && (d.devices.devices || []).find(x => x.name === screen.play && x.online)
   if (live.isReal() && !tv) return note(screen.play ? screen.play + ' isn’t on' : 'No TV to play on')
@@ -268,7 +279,11 @@ function focus (el, still) {
   for (const f of document.querySelectorAll('.focus')) f.classList.remove('focus')
   el.classList.add('focus')
   el.focus({ preventScroll: true })
-  if (!still) el.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'smooth' })
+  if (still) return
+  // Bring the whole row into view with its heading, then the card within its row.
+  const shelf = el.closest('.shelf')
+  if (shelf) shelf.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
+  el.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'smooth' })
 }
 
 const DIRS = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1], Left: [-1, 0], Right: [1, 0], Up: [0, -1], Down: [0, 1] }
@@ -302,6 +317,29 @@ document.addEventListener('focusin', e => {
   if (!e.target.matches('[data-f]')) return
   for (const f of document.querySelectorAll('.focus')) if (f !== e.target) f.classList.remove('focus')
   e.target.classList.add('focus')
+})
+
+// A TV browser that steers a cursor: hovering is the same as the remote's focus, without
+// moving the page under the cursor.
+// A row's ‹ shows once it has moved along, its › while there's more.
+function ends () {
+  for (const row of document.querySelectorAll('.shelf .cards')) {
+    row.parentNode.classList.toggle('start', row.scrollLeft < 4)
+    row.parentNode.classList.toggle('end', row.scrollLeft + row.clientWidth > row.scrollWidth - 4)
+  }
+}
+document.addEventListener('scroll', ends, true)
+document.addEventListener('mousemove', () => { if (!document.body.classList.contains('pointer')) { document.body.classList.add('pointer'); ends() } })
+document.addEventListener('keydown', () => document.body.classList.remove('pointer'), true)
+document.addEventListener('click', e => {
+  const n = e.target.closest('[data-nudge]')
+  if (!n) return
+  const row = n.parentNode.querySelector('.cards')
+  row.scrollBy({ left: +n.dataset.nudge * row.clientWidth * 0.8, behavior: 'smooth' })
+})
+document.addEventListener('mouseover', e => {
+  const el = e.target.closest('[data-f]')
+  if (el && !el.classList.contains('focus')) focus(el, true)
 })
 
 addEventListener('hashchange', start)
