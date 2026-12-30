@@ -43,7 +43,17 @@ const bare = t => !t || /^(season|series|s)\s*\d+|^(episode|ep|e)\s*\d+\s*$|^\d+
 export function named (m) {
   if (m.type !== 'episode' || !m.series) return { name: m.title, sub: m.year ? String(m.year) : '' }
   const where = m.season || m.episode ? [m.season ? 'Season ' + m.season : '', m.episode ? (m.season ? 'episode ' : 'Episode ') + m.episode : ''].filter(Boolean).join(', ') : ''
-  return { name: m.series, sub: [where, bare(m.title) ? '' : m.title].filter(Boolean).join(' · ') }
+  return { name: m.series, sub: [where, own(m)].filter(Boolean).join(' · ') }
+}
+
+// own is an episode's own name, without a file name's "Series - S02E01 - " in front
+// (as the phone shows it), and nothing when all that's left is its number.
+function own (m) {
+  let n = (m.title || '').trim()
+  const s = m.series.trim()
+  if (s && n.toLowerCase().indexOf(s.toLowerCase()) === 0) n = n.slice(s.length).replace(/^[\s\-._·:]+/, '')
+  n = n.replace(/^s\d{1,2}\s*[ex]\d{1,3}(-?e\d{1,3})?[\s\-.:_·]*/i, '')
+  return bare(n) ? '' : n
 }
 
 // read asks a capability for its answer now: media.get, media.list.

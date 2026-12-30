@@ -81,20 +81,40 @@ function tryNext () {
   if (p && p.catch) p.catch(() => {})
 }
 
+// Full screen, asked for while the press that chose the film still counts (a browser
+// only allows it then), in the forms older TV browsers know too.
+function full (on) {
+  const d = document
+  const el = d.documentElement
+  try {
+    if (on) {
+      const ask = el.requestFullscreen || el.webkitRequestFullscreen || el.webkitRequestFullScreen
+      const p = ask && ask.call(el)
+      if (p && p.catch) p.catch(() => {})
+    } else if (d.fullscreenElement || d.webkitFullscreenElement) {
+      const leave = d.exitFullscreen || d.webkitExitFullscreen || d.webkitCancelFullScreen
+      const p = leave && leave.call(d)
+      if (p && p.catch) p.catch(() => {})
+    }
+  } catch (e) {}
+}
+const isFull = () => !!(document.fullscreenElement || document.webkitFullscreenElement)
+
 // play opens the player over the screen. `title` is how the card names it; `say` shows notes.
 export async function play (id, title, say) {
   if (open) close()
+  full(true) // first, before anything waits
   say('Starting ' + title + '…')
   let m
   try {
     m = (await live.read('media.get', { id: id })).mediaItem
     if (m && m.type === 'series') {
       const ep = await next(id)
-      if (!ep) return say('Nothing left to watch in ' + title)
+      if (!ep) { full(false); return say('Nothing left to watch in ' + title) }
       m = (await live.read('media.get', { id: ep })).mediaItem
     }
-  } catch (e) { return say('Couldn’t: ' + e.message) }
-  if (!m) return say('Couldn’t find ' + title)
+  } catch (e) { full(false); return say('Couldn’t: ' + e.message) }
+  if (!m) { full(false); return say('Couldn’t find ' + title) }
   const el = document.createElement('div')
   el.id = 'player'
   el.className = 'awake'
@@ -103,7 +123,8 @@ export async function play (id, title, say) {
       <div class="what"><b></b><small></small></div></div>
     <div class="bottom"><button class="pp" data-p="toggle" aria-label="Play or pause"></button>
       <button class="skip" data-p="-10">−10 s</button><div class="line" data-p="seek"><i></i></div>
-      <button class="skip" data-p="30">+30 s</button><span class="at"></span></div>`
+      <button class="skip" data-p="30">+30 s</button><span class="at"></span>
+      <button class="full" data-p="full" >Full screen</button></div>`
   document.body.appendChild(el)
   el.querySelector('.what b').textContent = live.named(m).name
   el.querySelector('.what small').textContent = live.named(m).sub
@@ -139,6 +160,7 @@ export function close (why) {
   if (el) el.parentNode.removeChild(el)
   const say = open.say
   open = null
+  full(false)
   if (why) say(why)
   document.dispatchEvent(new Event('player-closed'))
 }
@@ -187,6 +209,7 @@ document.addEventListener('click', e => {
   const p = el.dataset.p
   if (p === 'close') return close()
   if (p === 'toggle') return toggle()
+  if (p === 'full') return full(!isFull())
   if (p === 'seek') {
     const r = el.getBoundingClientRect()
     const all = open.item.minutes * 60 || open.video.duration
