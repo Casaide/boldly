@@ -118,11 +118,12 @@ const HUES = [['#2F6FE0', 'rgba(47,111,224,.14)'], ['#6A4FE0', 'rgba(106,79,224,
 function poster (f) {
   const t = f.name || f.title || ''
   const h = HUES[[].reduce.call(t, (a, ch) => a + ch.charCodeAt(0), 0) % HUES.length]
-  const sub = [f.sub || f.year, f.left ? f.left + ' left' : ''].filter(Boolean).join(' · ')
+  // Three short lines at most, each cut to fit: the name, what it is, how long is left.
+  const lines = [f.sub || f.year, f.left ? f.left + ' left' : ''].filter(Boolean)
   // The plugin's own picture when it has one (passed through the engine, so the TV never sees the key); the ring stands in otherwise.
   const pic = f.image ? `<span class="pic" style="background-image:url('${esc(f.image)}')"></span>` : `<span class="ring">${esc((f.series || f.title || '?').replace(/^(The|A) /, '')[0])}</span>`
   return `<button class="card poster${f.image ? ' has-pic' : ''}" style="--c:${h[0]};--t:${h[1]}" data-f data-play="${esc(f.id)}" data-title="${esc(t)}" data-key="m-${esc(f.id)}">
-    ${pic}<b>${esc(t)}</b><small>${esc(sub)}</small>
+    ${pic}<b>${esc(t)}</b>${lines.map(l => `<small>${esc(l)}</small>`).join('')}
     ${f.done ? `<span class="bar"><i style="width:${Math.round(f.done * 100)}%"></i></span>` : ''}</button>`
 }
 
