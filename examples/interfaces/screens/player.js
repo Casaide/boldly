@@ -40,10 +40,20 @@ async function next (series) {
 // then one plain stream made from a starting point, which every TV plays.
 function sources (m, ps) {
   const out = []
-  if (m.direct) out.push({ src: m.direct, seek: true })
-  if (m.stream) out.push({ src: m.stream + '?ps=' + ps, seek: true })
-  out.push({ src: '/stream/jellyfin/' + m.id + '/tv?ps=' + ps + '&start=' + (m.resume || 0), seek: false, from: m.resume || 0 })
+  if (m.direct) out.push({ src: m.direct, seek: true, wait: 15 })
+  else if (rawFits(m)) out.push({ src: '/stream/jellyfin/' + m.id + '/file', seek: true, wait: 12 }) // a TV plays more than a browser: try the file first
+  if (m.stream) out.push({ src: m.stream + '?ps=' + ps, seek: true, wait: 60, made: true })
+  out.push({ src: '/stream/jellyfin/' + m.id + '/tv?ps=' + ps + '&start=' + (m.resume || 0), seek: false, from: m.resume || 0, wait: 60, made: true })
   return out
+}
+
+// rawFits guesses whether this screen plays the file as it is, with nothing converted: a
+// TV's own player takes Matroska and HEVC, but not DTS or TrueHD sound, which would play silent.
+function rawFits (m) {
+  const v = document.createElement('video')
+  const box = v.canPlayType('video/x-matroska') || v.canPlayType('video/mp4; codecs="hvc1"')
+  const sound = (m.audio || []).filter(a => a.default)[0] || (m.audio || [])[0]
+  return !!box && !!sound && /AAC|AC3|MP3|OPUS|VORBIS|FLAC/i.test(sound.title) && !/DTS|TRUEHD/i.test(sound.title)
 }
 
 function report (event, extra) {
@@ -70,10 +80,22 @@ function wake () {
   quiet = setTimeout(() => { if (open && !open.video.paused) $('#player').classList.remove('awake') }, 3500)
 }
 
+// The wait is shown as it is: the film's picture and name with a moving line, until a
+// frame really plays; the time and controls only come then. Each way gets a while to start.
+function waiting (on, words) {
+  const el = $('#player')
+  if (!el) return
+  el.classList.toggle('loading', on)
+  if (words) el.querySelector('.wait small').textContent = words
+}
+
 function tryNext () {
   const s = open.ways.shift()
+  clearTimeout(open.slow)
   if (!s) { close('This screen can’t play it'); return }
   open.way = s
+  waiting(true, s.made ? 'Getting it ready for this screen…' : 'Starting…')
+  open.slow = setTimeout(() => { if (open && !open.started) tryNext() }, s.wait * 1000)
   open.base = s.seek ? 0 : s.from
   open.video.src = s.src
   open.video.load()
@@ -117,8 +139,11 @@ export async function play (id, title, say) {
   if (!m) { full(false); return say('Couldn’t find ' + title) }
   const el = document.createElement('div')
   el.id = 'player'
-  el.className = 'awake'
+  el.className = 'awake loading'
+  const art = m.wide || m.image
   el.innerHTML = `<video playsinline autoplay></video>
+    <div class="wait">${art ? `<span class="art" style="background-image:url('${art.replace(/'/g, '%27')}')"></span>` : ''}
+      <div class="words"><b></b><small>Starting…</small><span class="flow"><i></i></span></div></div>
     <div class="osd"><button class="back" data-p="close" aria-label="Back">‹</button>
       <div class="what"><b></b><small></small></div></div>
     <div class="bottom"><button class="pp" data-p="toggle" aria-label="Play or pause"></button>
@@ -128,17 +153,27 @@ export async function play (id, title, say) {
   document.body.appendChild(el)
   el.querySelector('.what b').textContent = live.named(m).name
   el.querySelector('.what small').textContent = live.named(m).sub
+  el.querySelector('.wait b').textContent = live.named(m).name
   const v = el.querySelector('video')
   open = { item: m, video: v, session: session(), base: 0, started: false, say: say }
   open.ways = sources(m, open.session)
   v.addEventListener('loadedmetadata', () => {
-    if (open && open.way.seek && m.resume > 0 && v.currentTime < 1) v.currentTime = m.resume
-  })
-  v.addEventListener('playing', () => {
     if (!open) return
-    if (!open.started) { open.started = true; report('start') }
-    wake(); paint()
+    if (!v.videoWidth) return tryNext() // sound with no picture: this way doesn't fit
+    if (open.way.seek && m.resume > 0 && v.currentTime < 1) v.currentTime = m.resume
   })
+  // Playing only counts once the time really moves.
+  let last = -1
+  v.addEventListener('timeupdate', () => {
+    if (!open || v.paused || v.seeking) return
+    if (last >= 0 && v.currentTime !== last) {
+      if (!open.started) { open.started = true; clearTimeout(open.slow); $('#player').classList.add('begun'); report('start') }
+      if ($('#player').classList.contains('loading')) { waiting(false); wake() }
+    }
+    last = v.currentTime
+  })
+  v.addEventListener('waiting', () => { if (open && open.started) waiting(true, 'Loading…') })
+  v.addEventListener('seeking', () => { if (open && open.started) waiting(true, 'Loading…') })
   v.addEventListener('pause', () => { report('progress'); wake(); paint() })
   v.addEventListener('timeupdate', paint)
   v.addEventListener('ended', () => close())
@@ -153,6 +188,7 @@ export function close (why) {
   if (!open) return
   if (open.started) report('stop')
   clearInterval(open.timer)
+  clearTimeout(open.slow)
   open.video.pause()
   open.video.removeAttribute('src')
   open.video.load()

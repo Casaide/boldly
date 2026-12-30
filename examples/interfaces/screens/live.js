@@ -86,6 +86,22 @@ function shape (trial, keep) {
   return out
 }
 
+// remember keeps the last answers for a screen, so it opens with them next time while it
+// asks again; remembered brings them back. Only what's on the screen, in this browser.
+export function remember (screen) {
+  try { localStorage.setItem('boldly-screens-' + screen, JSON.stringify({ got: got, held: held })) } catch (e) {}
+}
+export function remembered (screen) {
+  if (!real) return false
+  try {
+    const last = JSON.parse(localStorage.getItem('boldly-screens-' + screen) || 'null')
+    if (!last) return false
+    Object.assign(got, last.got)
+    Object.assign(held, last.held)
+    return true
+  } catch (e) { return false }
+}
+
 // refresh asks every source again (and what each named routine would do).
 export async function refresh (names, routineNames) {
   if (!real) return

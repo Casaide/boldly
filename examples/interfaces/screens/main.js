@@ -28,13 +28,15 @@ let screen, theme, widgets, kind, sheet, sources
 
 async function start () {
   kind = KINDS.indexOf(location.hash.slice(1)) >= 0 ? location.hash.slice(1) : 'tablet'
-  theme = (await file('theme.cue')) || {}
-  screen = (await file('screens/' + kind + '.cue')) || {}
-  sources = (await file('live.cue')) || {}
+  // Everything at once: the files, and whether an engine answers.
+  const got = await Promise.all([file('theme.cue'), file('screens/' + kind + '.cue'), file('live.cue')])
+  theme = got[0] || {}
+  screen = got[1] || {}
+  sources = got[2] || {}
   widgets = {}
   const named = (screen.widgets || []).concat((screen.dock || []).map(d => d.widget).filter(Boolean))
-  for (const w of named) widgets[w] = await file('widgets/' + w + '.cue')
-  await live.connect(sources)
+  const wanted = await Promise.all(named.map(w => file('widgets/' + w + '.cue')).concat([live.connect(sources)]))
+  named.forEach((w, i) => { widgets[w] = wanted[i] })
   document.body.className = kind + (screen.look === 'dark' ? ' dark' : '') + (live.isReal() ? '' : ' preview')
   // A dark screen takes the theme's "dark" colours (as the phone does), a light one its own.
   const look = screen.look === 'dark' ? theme.dark || {} : theme
@@ -43,8 +45,10 @@ async function start () {
   sheet = null
   $('#sheet').hidden = true
   for (const a of document.querySelectorAll('#demo a')) a.setAttribute('aria-current', a.hash === '#' + kind)
+  // Show what this screen showed last time straight away, then ask again.
+  if (live.remembered(kind)) { paint(); if (kind === 'tv') focus(document.querySelector('.card'), true) }
   await update()
-  if (kind === 'tv') focus(document.querySelector('.card'))
+  if (kind === 'tv' && !(document.activeElement && document.activeElement.closest('.card'))) focus(document.querySelector('.card'))
 }
 
 // What this screen reads: every widget's sources, every row's, and devices to play on.
@@ -53,13 +57,14 @@ function wanted () {
   for (const n in widgets) if (widgets[n]) for (const s of widgets[n].live || []) names.push(s)
   for (const r of screen.rows || []) if (r.from) names.push(r.from)
   if (screen.alerts) names.push('alerts')
-  if (screen.play) names.push('devices')
+  if (screen.play && screen.play !== 'here') names.push('devices')
   return names.filter((n, i) => names.indexOf(n) === i)
 }
 const routineNames = () => [].concat.apply([], (screen.rows || []).map(r => r.routines || []))
 
 async function update () {
   await live.refresh(wanted(), routineNames())
+  live.remember(kind)
   paint()
   tick()
 }
@@ -113,18 +118,21 @@ function wall (d) {
     ${r && r.would.length ? `<footer><button class="suggest" data-f data-routine="lights-off" data-key="suggest">${esc(r.title)}<small>Would: ${esc(r.would.join(', '))}</small></button></footer>` : ''}`
 }
 
-// A film is a Boldly card: its letter in a tinted ring of its own colour (like the phone's icons).
-const HUES = [['#2F6FE0', 'rgba(47,111,224,.14)'], ['#6A4FE0', 'rgba(106,79,224,.14)'], ['#B04FC0', 'rgba(176,79,192,.14)'], ['#E0603A', 'rgba(224,96,58,.14)'], ['#1E9F6F', 'rgba(30,159,111,.14)']]
+// A film is its poster: the picture does the work, with its name, what it is and how much
+// is left under it. Each film keeps a colour of its own (like the phone's icons), which
+// is how it shows it's picked: it lifts, in a ring and glow of that colour.
+const HUES = [['#2F6FE0', 'rgba(47,111,224,.14)', 'rgba(47,111,224,.42)'], ['#6A4FE0', 'rgba(106,79,224,.14)', 'rgba(106,79,224,.42)'],
+  ['#B04FC0', 'rgba(176,79,192,.14)', 'rgba(176,79,192,.42)'], ['#E0603A', 'rgba(224,96,58,.14)', 'rgba(224,96,58,.42)'], ['#1E9F6F', 'rgba(30,159,111,.14)', 'rgba(30,159,111,.42)']]
 function poster (f) {
   const t = f.name || f.title || ''
   const h = HUES[[].reduce.call(t, (a, ch) => a + ch.charCodeAt(0), 0) % HUES.length]
-  // Three short lines at most, each cut to fit: the name, what it is, how long is left.
-  const lines = [f.sub || f.year, f.left ? f.left + ' left' : ''].filter(Boolean)
-  // The plugin's own picture when it has one (passed through the engine, so the TV never sees the key); the ring stands in otherwise.
-  const pic = f.image ? `<span class="pic" style="background-image:url('${esc(f.image)}')"></span>` : `<span class="ring">${esc((f.series || f.title || '?').replace(/^(The|A) /, '')[0])}</span>`
-  return `<button class="card poster${f.image ? ' has-pic' : ''}" style="--c:${h[0]};--t:${h[1]}" data-f data-play="${esc(f.id)}" data-title="${esc(t)}" data-key="m-${esc(f.id)}">
-    ${pic}<b>${esc(t)}</b>${lines.map(l => `<small>${esc(l)}</small>`).join('')}
-    ${f.done ? `<span class="bar"><i style="width:${Math.round(f.done * 100)}%"></i></span>` : ''}</button>`
+  // The plugin's own picture when it has one (passed through the engine, so the TV never sees
+  // the key), fetched once it's near the screen; the film's letter stands in otherwise.
+  const pic = f.image ? `<img src="${esc(f.image)}" alt="" loading="lazy" decoding="async">` : `<span class="letter">${esc((f.series || f.title || '?').replace(/^(The|A) /, '')[0])}</span>`
+  const what = f.sub || (f.year ? String(f.year) : '')
+  return `<button class="card poster" style="--c:${h[0]};--t:${h[1]};--g:${h[2]}" data-f data-play="${esc(f.id)}" data-title="${esc(t)}" data-key="m-${esc(f.id)}">
+    <span class="pic">${pic}</span><span class="meta"><b>${esc(t)}</b>${what ? `<small>${esc(what)}</small>` : ''}
+    ${f.done ? `<span class="left"><span class="bar"><i style="width:${Math.max(4, Math.round(f.done * 100))}%"></i></span><small>${esc(f.left)} left</small></span>` : ''}</span></button>`
 }
 
 function rows (list, d) {
