@@ -24,9 +24,12 @@ import (
 	"io"
 	"log"
 	"net/http"
+	"net/http/httputil"
+	"net/url"
 	"os"
 	"os/signal"
 	"path/filepath"
+	"strings"
 	"syscall"
 
 	"github.com/casaide/subroutine/std"
@@ -56,6 +59,14 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 	withDemo := fs.Bool("demo", false, "add the demo plugins: a made-up film library, notes, a machine and a radio")
 	asJSON := fs.Bool("json", false, "answer in JSON, as serve does")
 	files := fs.String("files", "", "serve also serves this folder at /: an interface of your own, such as examples/interfaces/web")
+	var proxies []string
+	fs.Func("proxy", "serve also passes PREFIX=URL on, e.g. /stream/=http://127.0.0.1:8788 for what a plugin serves besides its verbs (repeat for more)", func(v string) error {
+		if p, u, ok := strings.Cut(v, "="); !ok || !strings.HasPrefix(p, "/") || u == "" {
+			return fmt.Errorf("want PREFIX=URL, got %q", v)
+		}
+		proxies = append(proxies, v)
+		return nil
+	})
 	if err := fs.Parse(args); err != nil {
 		return err
 	}
@@ -102,11 +113,21 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 		v, err = e.Save(rest[1], rest[2])
 	case cmd == "serve":
 		h := handler(e)
-		if *files != "" {
+		if *files != "" || len(proxies) > 0 {
 			mux := http.NewServeMux()
 			mux.Handle("/actions", h)
 			mux.Handle("/actions/", h)
-			mux.Handle("/", http.FileServer(http.Dir(*files)))
+			if *files != "" {
+				mux.Handle("/", http.FileServer(http.Dir(*files)))
+			}
+			for _, v := range proxies {
+				prefix, to, _ := strings.Cut(v, "=")
+				u, err := url.Parse(to)
+				if err != nil {
+					return fmt.Errorf("proxy %s: %w", prefix, err)
+				}
+				mux.Handle(prefix, httputil.NewSingleHostReverseProxy(u))
+			}
 			h = mux
 		}
 		srv := &http.Server{Addr: *listen, Handler: h}
