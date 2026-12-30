@@ -1,0 +1,127 @@
+:root { --tint: rgba(31, 108, 196, .12); --paper2: rgba(247, 245, 240, .4); --paper: #F7F5F0; --ink: #1A2444; --accent: #1F6CC4; --soft: #5D6787; --card: rgba(255, 255, 255, .9); --line: rgba(26, 36, 68, .1); --sure: #D9503F }
+* { box-sizing: border-box; min-width: 0 }
+html, body { height: 100% }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 17px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; overflow: hidden; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none }
+body.dark { --tint: rgba(141, 180, 255, .14); --paper2: rgba(18, 26, 54, .4); --paper: #121A36; --ink: #D5DBEA; --soft: #98A2C2; --card: rgba(28, 37, 71, .86); --line: rgba(213, 219, 234, .12); --accent: #8DB4FF }
+button { font: inherit; color: inherit; cursor: pointer }
+p, h2, h3 { margin: 0 }
+
+/* The lines: one picture on its own layer, sliding slowly. Cheap on a TV. */
+#bgwrap { position: fixed; top: 0; right: 0; bottom: 0; left: 0; overflow: hidden; z-index: -1; background: var(--paper) }
+#bgwrap::after { content: ""; position: absolute; top: 0; right: 0; bottom: 0; left: 0; background: linear-gradient(100deg, var(--paper) 18%, var(--paper2) 48%, transparent 75%) }
+#bg { position: absolute; top: -6%; left: -6%; width: 112%; height: 112%; object-fit: cover; object-position: 0% 50%; will-change: transform; animation: drift 70s ease-in-out infinite alternate }
+@keyframes drift { from { transform: translate3d(-2%, 1%, 0) scale(1) } to { transform: translate3d(2%, -1.5%, 0) scale(1.04) } }
+@media (prefers-reduced-motion: reduce) { #bg { animation: none } }
+
+#screen { height: 100%; padding: clamp(20px, 3.5vw, 48px); padding-top: max(64px, 3.5vw) }
+
+/* Widgets: the phone's components, larger */
+.w { background: var(--card); border-radius: 26px; padding: 20px 22px; display: grid; grid-gap: 10px; align-content: start; box-shadow: 0 1px 0 var(--line), 0 10px 30px rgba(26, 36, 68, .08); outline: none }
+.w h3 { font-size: 14px; font-weight: 600; color: var(--accent) }
+.col { display: grid; grid-gap: 8px }
+.row { display: flex; align-items: center; flex-wrap: wrap; margin: -5px }
+.row > * { margin: 5px }
+.row.between { justify-content: space-between }
+.t-label { font-size: 14px; font-weight: 600; color: var(--accent) }
+.t-title { font-size: 19px; font-weight: 600 }
+.t-body { font-size: 17px }
+.t-small { font-size: 15px; color: var(--soft) }
+.t-big { font-size: 40px; font-weight: 600; line-height: 1 }
+.bar { display: block; height: 8px; border-radius: 4px; background: var(--line); overflow: hidden }
+.bar i { display: block; height: 100%; background: var(--accent); border-radius: 4px }
+.b { border: 0; border-radius: 999px; padding: 10px 18px; min-height: 44px; background: var(--tint); color: var(--accent); font-weight: 600; flex: none; white-space: nowrap }
+.b.wide { text-align: start; white-space: normal; border-radius: 18px }
+.focus, :focus-visible { outline: 4px solid var(--accent); outline-offset: 3px }
+
+.clock { font-size: clamp(64px, 9vw, 120px); font-weight: 300; letter-spacing: -.02em; line-height: 1 }
+.date { font-size: 22px; margin-top: 6px; color: var(--soft) }
+
+/* Tablet: Boldly's home, wider */
+.tablet #screen { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr); grid-template-rows: 1fr auto; grid-template-areas: "time grid" "dock grid"; gap: 28px 40px }
+.tablet .time { grid-area: time } .tablet .grid { grid-area: grid } .tablet .dock { grid-area: dock }
+.tablet .time { align-self: start }
+.tablet .catch { margin-top: 18px; font-size: 18px; font-weight: 500 }
+.tablet .grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; align-content: start; align-items: start; overflow: auto; padding: 4px; scrollbar-width: none }
+.tablet .grid .w { grid-column: span var(--w) }
+.tablet .dock { justify-self: start; display: grid; grid-auto-flow: column; grid-gap: 8px; padding: 8px; border-radius: 32px; background: var(--card); box-shadow: 0 10px 30px rgba(26, 36, 68, .1) }
+.tablet .dock button { border: 0; background: none; border-radius: 24px; padding: 10px 22px; display: grid; justify-items: center; grid-gap: 6px; font-size: 14px; font-weight: 500 }
+@media (orientation: portrait) {
+  .tablet #screen { grid-template-columns: 1fr; grid-template-rows: auto 1fr auto; grid-template-areas: "time" "grid" "dock" }
+  .tablet .dock { justify-self: center }
+  .tablet .grid { grid-template-columns: repeat(4, minmax(0, 1fr)) }
+}
+@media (max-width: 700px) { .tablet .grid { grid-template-columns: 1fr 1fr } .tablet .grid .w { grid-column: span min(var(--w), 2) } }
+
+/* Glyphs drawn in CSS: a ring in the accent colour, like the phone's icons */
+.g { width: 46px; height: 46px; border-radius: 50%; border: 2px solid var(--accent); background: var(--tint); position: relative }
+.g::after { content: ""; position: absolute; top: 0; right: 0; bottom: 0; left: 0; margin: auto; background: var(--accent) }
+.g-play::after { width: 0; height: 0; background: none; border-left: 14px solid var(--accent); border-top: 9px solid transparent; border-bottom: 9px solid transparent; left: 4px }
+.g-note::after { width: 10px; height: 10px; border-radius: 50%; box-shadow: 8px -10px 0 -3px var(--accent) }
+.g-bulb::after { width: 16px; height: 16px; border-radius: 50%; box-shadow: 0 10px 0 -5px var(--accent) }
+.g-spark::after { width: 16px; height: 16px; transform: rotate(45deg); border-radius: 3px }
+
+/* Wall: from across the room */
+.wall #screen { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); grid-template-rows: 1fr auto; gap: 32px 48px; animation: shift 600s steps(10) infinite alternate }
+@keyframes shift { to { transform: translate(14px, 10px) } } /* small moves so a still screen doesn't burn in */
+.wall .left { align-self: center }
+.wall .clock { font-size: clamp(110px, 17vw, 260px) }
+.wall .date { font-size: clamp(24px, 2.6vw, 38px) }
+.wall .right { display: grid; grid-gap: 18px; align-content: center }
+.wall .w { padding: 24px 28px }
+.wall .w .t-title { font-size: clamp(20px, 2vw, 30px) }
+.wall .w .t-label, .wall .w h3 { font-size: clamp(14px, 1.3vw, 20px) }
+.wall footer { grid-column: 1 / -1 }
+.suggest { width: 100%; border: 0; border-radius: 26px; background: var(--card); padding: 22px 28px; text-align: start; font-size: clamp(22px, 2.2vw, 32px); font-weight: 600; display: grid; grid-gap: 4px }
+.suggest small { font-size: .65em; font-weight: 400; color: var(--soft) }
+.sure { background: var(--sure) !important; color: #fff !important }
+.sure small { color: #fff !important }
+.sure::after { content: "Press again to do it"; display: block; font-size: 15px; font-weight: 600; margin-top: 4px }
+body.night #screen { filter: brightness(.55) }
+
+/* TV: from the sofa, with a remote */
+.tv #screen { overflow-y: auto; padding: 48px 64px 80px; scroll-padding: 48px }
+/* Same as the tablet: clock and date top left, then the rows */
+.tv .time { margin-bottom: 30px }
+.tv .clock { font-size: 96px }
+.tv .catch { margin-top: 16px; font-size: 20px; font-weight: 500 }
+.tv .alert { display: inline-block; font-size: 20px; font-weight: 600; padding: 10px 20px; border-radius: 999px; background: var(--card); color: #C4502E; box-shadow: 0 6px 20px rgba(26, 36, 68, .08) }
+.shelf { margin-bottom: 36px }
+.shelf h2 { font-size: 26px; font-weight: 600; margin-bottom: 14px }
+.cards { display: flex; overflow-x: auto; padding: 22px 8px 26px; scroll-padding: 0 64px; scrollbar-width: none }
+.card { flex: none; border: 0; border-radius: 26px; text-align: start; background: var(--card); box-shadow: 0 1px 0 var(--line), 0 10px 30px rgba(26, 36, 68, .08); transition: transform .18s ease-out, box-shadow .18s; outline: none }
+.card.focus { transform: translateY(-6px) scale(1.05); box-shadow: 0 18px 40px rgba(26, 36, 68, .18); outline: 4px solid var(--accent); outline-offset: 3px }
+.poster { width: 250px; height: 300px; padding: 24px; display: flex; flex-direction: column; justify-content: flex-end; position: relative }
+.card { margin-right: 22px }
+.poster small, .poster .bar { margin-top: 6px }
+.poster .ring { position: absolute; top: 24px; left: 24px; width: 84px; height: 84px; border-radius: 50%; border: 3px solid var(--c); background: var(--t); color: var(--c); display: grid; place-items: center; font-size: 40px; font-weight: 700; transition: transform .4s ease-out }
+.poster.focus .ring { animation: breathe 2.4s ease-in-out infinite }
+@keyframes breathe { 50% { transform: scale(1.1); box-shadow: 0 0 0 10px var(--t) } }
+@media (prefers-reduced-motion: reduce) { .poster.focus .ring { animation: none } }
+.poster b { font-size: 24px; line-height: 1.15 }
+.poster small { font-size: 16px; color: var(--soft) }
+.poster .bar { margin-top: 8px }
+.poster .bar i { background: var(--c) }
+.routine { width: 360px; min-height: 150px; padding: 22px 24px; background: var(--card); display: grid; grid-gap: 8px; align-content: start }
+.routine b { font-size: 26px } .routine small { font-size: 17px; color: var(--soft) }
+.tablet #sheet .cards .poster, #sheet .poster { width: 170px; height: 240px } #sheet .poster b { font-size: 20px }
+
+/* Sheet */
+#sheet { position: fixed; top: 0; right: 0; bottom: 0; left: 0; background: rgba(18, 26, 54, .35); display: flex; align-items: flex-end; justify-content: center; z-index: 5 }
+#sheet[hidden] { display: none }
+#sheet .panel { width: min(820px, 100%); max-height: 86%; overflow: auto; background: var(--paper); border-radius: 30px 30px 0 0; padding: 22px 28px 36px; animation: up .22s ease-out }
+@keyframes up { from { transform: translateY(40px); opacity: 0 } }
+#sheet header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px }
+#sheet .title { font-size: 24px; font-weight: 600 }
+.close { border: 0; border-radius: 999px; padding: 10px 18px; min-height: 44px; background: var(--line); font-weight: 600 }
+.code { tab-size: 4; margin: 0; font: 15px/1.55 ui-monospace, Menlo, Consolas, monospace; white-space: pre-wrap; background: var(--card); border-radius: 18px; padding: 18px 20px; user-select: text; -webkit-user-select: text }
+.code u { text-decoration: none; color: #7B5CE6 } .code s { text-decoration: none; color: #1E9F6F } .code b { font-weight: 400; color: #E0603A } .code i { color: var(--soft) }
+.dark .code u { color: #B3A0FF } .dark .code s { color: #6FD3A8 } .dark .code b { color: #FF9A78 }
+
+#note { position: fixed; left: 50%; bottom: 96px; transform: translate(-50%, 20px); background: var(--ink); color: var(--paper); padding: 12px 22px; border-radius: 999px; font-weight: 600; opacity: 0; transition: .2s; pointer-events: none; z-index: 6 }
+#note.on { opacity: 1; transform: translate(-50%, 0) }
+
+/* Only for this preview: pick a screen. On the Pi each screen opens its own address. */
+#demo { display: none } .preview #demo { display: flex }
+#demo { position: fixed; top: 12px; right: 12px; padding: 4px; border-radius: 999px; background: var(--card); box-shadow: 0 4px 16px rgba(26, 36, 68, .12); z-index: 4; font-size: 14px }
+#demo a, #demo button { border: 0; background: none; color: var(--ink); text-decoration: none; padding: 8px 14px; border-radius: 999px; font-weight: 600 }
+#demo a[aria-current=true] { background: var(--accent); color: var(--paper) }

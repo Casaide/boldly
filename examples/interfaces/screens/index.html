@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#F7F5F0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Boldly on screens</title>
+<meta name="claude:search" content="A working prototype of a home screen for tablets, wall displays and TVs, drawn from small plain-text files. Switch between a tablet home with widgets and a dock, a glanceable wall screen with a big clock, and a TV view driven by arrow keys. Flowing coloured line artwork sits behind every screen.">
+<link rel="stylesheet" href="screens.css">
+</head>
+<body>
+<div id="bgwrap" aria-hidden="true"><img id="bg" alt=""></div>
+<main id="screen"></main>
+<div id="sheet" hidden>
+  <div class="panel" role="dialog" aria-modal="true">
+    <header><h2 class="title"></h2><button class="close" data-f aria-label="Close">Close</button></header>
+    <div class="body"></div>
+  </div>
+</div>
+<div id="note" role="status"></div>
+<nav id="demo" aria-label="Pick a screen">
+  <a href="#tablet">Tablet</a><a href="#wall">Wall</a><a href="#tv">TV</a><button data-file>See the file</button>
+</nav>
+<script type="module" src="main.js"></script>
+</body>
+</html>
