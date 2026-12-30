@@ -30,7 +30,7 @@ func TestScript(t *testing.T) {
 	for args, want := range map[string]string{
 		"look plant.list": "!  Basil",
 		"try water-dry":   "would  Water Basil",
-		"open water-dry":  "all = plant.list › dry = list.where",
+		"open water-dry":  "plant.list › list.where",
 	} {
 		if s := sh(strings.Fields(args)...); !strings.Contains(s, want) {
 			t.Errorf("%s: missing %q in\n%s", args, want, s)

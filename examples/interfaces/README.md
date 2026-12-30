@@ -60,7 +60,7 @@ $ examples/interfaces/terminal/boldly.sh look plant.list
    Fern             bathroom        64% wet  Water
    Fiddle-leaf fig  living room     41% wet  Water
 $ examples/interfaces/terminal/boldly.sh save "Water again" "$(examples/interfaces/terminal/boldly.sh open water-dry)"
-saved water-again: all = plant.list › dry = list.where in: $all.plants … › flow.each $dry.items as p { plant.water id: $p.id }
+saved water-again: plant.list › list.where field: moisture op: "<" value: 30 › flow.each as p { plant.water id: $p.id }
 ```
 
 From then on every other interface offers Water again too.
