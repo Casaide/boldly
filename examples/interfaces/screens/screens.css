@@ -84,9 +84,6 @@ body.night #screen { filter: brightness(.55) }
 .tv .time { margin-bottom: 30px }
 .tv .clock { font-size: 80px; font-size: min(96px, 11vh) }
 .tv .shelf h2 { font-size: 24px; font-size: min(26px, 3.6vh) }
-.tv .poster b { font-size: 22px; font-size: min(24px, 3vh) }
-/* Plain sizes first, for a TV browser too old for min(). */
-.tv .poster { height: 360px; width: 250px; height: min(440px, 52vh); width: min(290px, 42vh); overflow: hidden }
 .tv .catch { margin-top: 16px; font-size: 20px; font-weight: 500 }
 .tv .alert { display: inline-block; font-size: 20px; font-weight: 600; padding: 10px 20px; border-radius: 999px; background: var(--card); color: #C4502E; box-shadow: 0 6px 20px rgba(26, 36, 68, .08) }
 .shelf { margin-bottom: 36px; position: relative }
@@ -120,28 +117,13 @@ body.night #screen { filter: brightness(.55) }
 #player .line i { background: #fff }
 #player .at { font-size: 24px; font-variant-numeric: tabular-nums; margin-left: 8px; white-space: nowrap }
 .shelf h2 { font-size: 26px; font-weight: 600; margin-bottom: 14px }
-.cards { display: flex; overflow-x: auto; padding: 22px 8px 26px; scroll-padding: 0 64px; scrollbar-width: none }
+.cards { display: flex; overflow-x: auto; padding: 26px 48px 30px; margin: 0 -48px; scroll-padding: 0 48px; scrollbar-width: none }
+.cards::-webkit-scrollbar { display: none }
 .card { flex: none; border: 0; border-radius: 26px; text-align: start; background: var(--card); box-shadow: 0 1px 0 var(--line), 0 10px 30px rgba(26, 36, 68, .08); transition: transform .18s ease-out, box-shadow .18s; outline: none }
-.card.focus { transform: translateY(-6px) scale(1.05); box-shadow: 0 18px 40px rgba(26, 36, 68, .18); outline: 4px solid var(--accent); outline-offset: 3px }
-.poster { width: 250px; height: 300px; padding: 24px; display: flex; flex-direction: column; justify-content: flex-end; position: relative }
+.card.focus { transform: translateY(-6px) scale(1.04); box-shadow: 0 0 0 4px var(--paper), 0 0 0 8px var(--accent), 0 18px 40px rgba(26, 36, 68, .18) }
 .card { margin-right: 22px }
-.poster small, .poster .bar { margin-top: 6px }
-.poster .ring { position: absolute; top: 24px; left: 24px; width: 84px; height: 84px; border-radius: 50%; border: 3px solid var(--c); background: var(--t); color: var(--c); display: grid; place-items: center; font-size: 40px; font-weight: 700; transition: transform .4s ease-out }
-.poster.has-pic { height: 360px; width: 250px; height: min(440px, 52vh); width: min(290px, 42vh); padding: 12px 12px 18px; overflow: hidden }
-.poster b, .poster small { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100% }
-.poster .pic { position: absolute; top: 12px; left: 12px; right: 12px; bottom: 118px; border-radius: 18px; background: var(--t) center / cover no-repeat; transition: transform .4s ease-out }
-.poster.has-pic b, .poster.has-pic small, .poster.has-pic .bar { margin-left: 8px; margin-right: 8px }
-.poster.focus .pic { transform: scale(1.02) }
-.poster.focus .ring { animation: breathe 2.4s ease-in-out infinite }
-@keyframes breathe { 50% { transform: scale(1.1); box-shadow: 0 0 0 10px var(--t) } }
-@media (prefers-reduced-motion: reduce) { .poster.focus .ring { animation: none } }
-.poster b { font-size: 24px; line-height: 1.15 }
-.poster small { font-size: 16px; color: var(--soft) }
-.poster .bar { margin-top: 8px }
-.poster .bar i { background: var(--c) }
 .routine { width: 360px; min-height: 150px; padding: 22px 24px; background: var(--card); display: grid; grid-gap: 8px; align-content: start }
 .routine b { font-size: 26px } .routine small { font-size: 17px; color: var(--soft) }
-.tablet #sheet .cards .poster, #sheet .poster { width: 170px; height: 240px } #sheet .poster b { font-size: 20px }
 
 /* Sheet */
 #sheet { position: fixed; top: 0; right: 0; bottom: 0; left: 0; background: rgba(18, 26, 54, .35); display: flex; align-items: flex-end; justify-content: center; z-index: 5 }
@@ -163,3 +145,38 @@ body.night #screen { filter: brightness(.55) }
 #demo { position: fixed; top: 12px; right: 12px; padding: 4px; border-radius: 999px; background: var(--card); box-shadow: 0 4px 16px rgba(26, 36, 68, .12); z-index: 4; font-size: 14px }
 #demo a, #demo button { border: 0; background: none; color: var(--ink); text-decoration: none; padding: 8px 14px; border-radius: 999px; font-weight: 600 }
 #demo a[aria-current=true] { background: var(--accent); color: var(--paper) }
+
+/* Films: the poster is the card. Plain sizes first, for a TV browser too old for min(). */
+.poster { width: 200px; padding: 0; background: none; box-shadow: none; border-radius: 0; color: var(--ink); text-align: start; font: inherit }
+.tv .poster { width: 210px; width: min(250px, 29vh) }
+.poster .pic { display: block; position: relative; height: 0; padding-top: 150%; border-radius: 22px; overflow: hidden; background: #fff linear-gradient(var(--t), var(--t)); box-shadow: 0 1px 0 var(--line), 0 10px 26px rgba(26, 36, 68, .14); transition: transform .25s ease-out, box-shadow .25s ease-out }
+.poster .pic img, .poster .letter { position: absolute; top: 0; left: 0; width: 100%; height: 100% }
+.poster .pic img { object-fit: cover; display: block }
+.poster .letter { display: flex; align-items: center; justify-content: center; color: var(--c); font-size: 96px; font-weight: 700 }
+.poster .meta { display: block; padding: 14px 4px 0 }
+.poster b, .poster small { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+.poster b { font-size: 21px; font-size: min(23px, 3.2vh); font-weight: 650; line-height: 1.2 }
+.poster small { font-size: 16px; font-size: min(17px, 2.5vh); color: var(--soft); margin-top: 3px }
+.poster .left { display: flex; align-items: center; margin-top: 8px }
+.poster .left .bar { flex: 1; height: 5px; border-radius: 3px; background: var(--t); margin-right: 10px }
+.poster .left .bar i { background: var(--c); border-radius: 3px }
+.poster .left small { margin: 0; color: var(--c); font-weight: 600; flex: none }
+.card.poster.focus, .poster:focus-visible { transform: none; box-shadow: none; outline: none }
+.poster.focus .pic { transform: translateY(-10px) scale(1.04); box-shadow: 0 0 0 4px var(--paper), 0 0 0 9px var(--c), 0 26px 46px var(--g) }
+.poster.focus b { color: var(--c) }
+@media (prefers-reduced-motion: reduce) { .poster .pic { transition: none } }
+#sheet .poster { width: 150px } #sheet .poster b { font-size: 18px }
+
+/* Waiting for the first frame: the film's picture, its name and a gentle moving line. */
+#player .wait { position: absolute; top: 0; left: 0; right: 0; bottom: 0; display: none; align-items: flex-end; padding: 0 64px 90px; background: #10142A }
+#player.loading .wait { display: flex }
+#player.begun .wait { background: rgba(16, 20, 42, .35) }
+#player.begun .wait .art { display: none }
+#player .wait .art { position: absolute; top: 0; left: 0; right: 0; bottom: 0; background: center / cover no-repeat; opacity: .55; -webkit-filter: blur(6px); filter: blur(6px); transform: scale(1.06) }
+#player .wait .words { position: relative; width: 60% }
+#player .wait b { display: block; font-size: 48px; font-weight: 700 }
+#player .wait small { display: block; font-size: 24px; opacity: .85; margin: 8px 0 22px }
+#player .wait .flow { display: block; height: 6px; border-radius: 3px; background: rgba(255, 255, 255, .18); overflow: hidden; position: relative }
+#player .wait .flow i { position: absolute; top: 0; bottom: 0; width: 40%; border-radius: 3px; background: linear-gradient(90deg, rgba(255,255,255,0), #fff, rgba(255,255,255,0)); animation: flow 1.8s ease-in-out infinite }
+@keyframes flow { from { left: -40% } to { left: 100% } }
+#player.loading .bottom, #player.loading .osd .what { opacity: 0 }
