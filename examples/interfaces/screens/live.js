@@ -35,19 +35,39 @@ function spoken (m) {
   return m >= 60 ? Math.floor(m / 60) + ' h' + (m % 60 ? ' ' + (m % 60) + ' min' : '') : m + ' min'
 }
 
+// A title that only says where it sits ("Season 02 E01", "S2E1", "Episode 3", "03") says nothing.
+const bare = t => !t || /^(season|series|s)\s*\d+|^(episode|ep|e)\s*\d+\s*$|^\d+$/i.test(t.trim())
+
+// named says what an item is in plain words: an episode by its series, then the
+// season and episode, then its own name when it has one.
+export function named (m) {
+  if (m.type !== 'episode' || !m.series) return { name: m.title, sub: m.year ? String(m.year) : '' }
+  const where = m.season || m.episode ? [m.season ? 'Season ' + m.season : '', m.episode ? (m.season ? 'episode ' : 'Episode ') + m.episode : ''].filter(Boolean).join(', ') : ''
+  return { name: m.series, sub: [where, bare(m.title) ? '' : m.title].filter(Boolean).join(' · ') }
+}
+
+// read asks a capability for its answer now: media.get, media.list.
+export async function read (verb, params) {
+  if (!real) return demo.read(verb, params)
+  return (await call('POST', '/actions/' + verb + '/try', params || {})).result || {}
+}
+
 // shape turns one answer into data a widget can point at: the plugin's own
 // result, the rows its manifest describes (label, sub, value, state), and a few
 // words worked out once here so every screen says them the same way.
-function shape (trial) {
+function shape (trial, keep) {
   const r = trial.result || {}
   const items = (trial.view && trial.view.list && trial.view.list.items) || []
   const needs = items.filter(i => i.state === 'warn' || i.state === 'crit')
   const out = Object.assign({}, r, { items: items, count: items.length, needs: needs, says: needs.length ? needs.length + ' needs you' : 'All fine' })
   if (r.media) {
-    out.media = r.media.map(m => {
+    // keep: {type: ["movie", "series"]} leaves out what a screen doesn't want (photo folders in "New", say).
+    const fine = m => !keep || Object.keys(keep).every(k => [].concat(keep[k]).indexOf(m[k]) >= 0)
+    out.media = r.media.filter(fine).map(m => {
       const done = m.minutes && m.resume ? m.resume / 60 / m.minutes : 0
       return Object.assign({}, m, {
-        name: m.series ? m.series + ' · ' + m.title : m.title,
+        name: named(m).name,
+        sub: named(m).sub,
         done: done,
         left: done ? spoken(m.minutes * (1 - done)) : ''
       })
@@ -60,7 +80,7 @@ function shape (trial) {
 export async function refresh (names, routineNames) {
   if (!real) return
   await Promise.all(names.filter(n => sources[n]).map(async n => {
-    try { got[n] = shape(await call('POST', '/actions/' + sources[n].read + '/try', sources[n].with || {})) } catch (e) { got[n] = null }
+    try { got[n] = shape(await call('POST', '/actions/' + sources[n].read + '/try', sources[n].with || {}), sources[n].keep) } catch (e) { got[n] = null }
   }))
   await Promise.all((routineNames || []).filter(n => routines.indexOf(n) >= 0).map(async n => {
     try { held[n] = ((await call('POST', '/actions/' + n + '/try', {})).held || []) } catch (e) { held[n] = [] }
@@ -135,6 +155,10 @@ const demo = (() => {
   }
   return {
     routines: routines,
+    read (verb, params) {
+      const f = films.find(x => x.id === (params || {}).id)
+      return verb === 'media.get' && f ? { mediaItem: Object.assign({ type: 'movie', resume: Math.round(f.done * f.minutes * 60) }, f) } : {}
+    },
     data () {
       const events = soon()
       const needs = machines.filter(m => m.state !== 'ok')
