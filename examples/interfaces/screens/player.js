@@ -50,6 +50,7 @@ function sources (m, ps) {
 // rawFits guesses whether this screen plays the file as it is, with nothing converted: a
 // TV's own player takes Matroska and HEVC, but not DTS or TrueHD sound, which would play silent.
 function rawFits (m) {
+  if (!m.aspect) return false // without its shape it might show squeezed
   const v = document.createElement('video')
   const box = v.canPlayType('video/x-matroska') || v.canPlayType('video/mp4; codecs="hvc1"')
   const sound = (m.audio || []).filter(a => a.default)[0] || (m.audio || [])[0]
@@ -79,6 +80,23 @@ function wake () {
   clearTimeout(quiet)
   quiet = setTimeout(() => { if (open && !open.video.paused) $('#player').classList.remove('awake') }, 3500)
 }
+
+// shape sizes the picture to its own shape, as large as the screen allows, with bars where
+// it doesn't fill it (a 4:3 programme keeps its sides). A file whose pixels aren't square
+// (stored 716 by 572, shown 16:9) is stretched back here, since a TV browser may not.
+function shape () {
+  if (!open || !open.item.aspect) return
+  const a = open.item.aspect
+  const W = window.innerWidth
+  const H = window.innerHeight
+  const w = W / H > a ? Math.round(H * a) : W
+  const h = W / H > a ? H : Math.round(W / a)
+  const st = open.video.style
+  st.width = w + 'px'; st.height = h + 'px'; st.left = Math.round((W - w) / 2) + 'px'; st.top = Math.round((H - h) / 2) + 'px'
+}
+window.addEventListener('resize', shape)
+document.addEventListener('fullscreenchange', shape)
+document.addEventListener('webkitfullscreenchange', shape)
 
 // The wait is shown as it is: the film's picture and name with a moving line, until a
 // frame really plays; the time and controls only come then. Each way gets a while to start.
@@ -157,6 +175,7 @@ export async function play (id, title, say) {
   const v = el.querySelector('video')
   open = { item: m, video: v, session: session(), base: 0, started: false, say: say }
   open.ways = sources(m, open.session)
+  if (m.aspect) { v.className = 'shaped'; shape() }
   v.addEventListener('loadedmetadata', () => {
     if (!open) return
     if (!v.videoWidth) return tryNext() // sound with no picture: this way doesn't fit
