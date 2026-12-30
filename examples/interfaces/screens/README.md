@@ -14,7 +14,9 @@ what it would do, a second does it.
 
 ```sh
 export JELLYFIN_URL=… JELLYFIN_CONFIG='{"apiKey": "…"}'   # and any other plugin
-boldly -plugins ~/.local/share/subroutine/plugins -files examples/interfaces/screens -listen 0.0.0.0:8787 serve
+jellyfin routes 127.0.0.1:8788 &   # its posters, passed on below
+boldly -plugins ~/.local/share/subroutine/plugins -files examples/interfaces/screens \
+  -proxy /stream/=http://127.0.0.1:8788 -listen 0.0.0.0:8787 serve
 ```
 
 Then open `http://<host>:8787/#tv` on the TV (`#tablet`, `#wall` elsewhere).

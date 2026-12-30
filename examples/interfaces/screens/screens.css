@@ -94,9 +94,17 @@ body.night #screen { filter: brightness(.55) }
 .card { margin-right: 22px }
 .poster small, .poster .bar { margin-top: 6px }
 .poster .ring { position: absolute; top: 24px; left: 24px; width: 84px; height: 84px; border-radius: 50%; border: 3px solid var(--c); background: var(--t); color: var(--c); display: grid; place-items: center; font-size: 40px; font-weight: 700; transition: transform .4s ease-out }
+.poster.has-pic { height: 440px; padding: 12px 12px 20px }
+.poster .pic { position: absolute; top: 12px; left: 12px; right: 12px; height: 310px; border-radius: 18px; background: var(--t) center / cover no-repeat; transition: transform .4s ease-out }
+.poster.has-pic b, .poster.has-pic small, .poster.has-pic .bar { margin-left: 8px; margin-right: 8px }
+.poster.focus .pic { transform: scale(1.02) }
 .poster.focus .ring { animation: breathe 2.4s ease-in-out infinite }
 @keyframes breathe { 50% { transform: scale(1.1); box-shadow: 0 0 0 10px var(--t) } }
-@media (prefers-reduced-motion: reduce) { .poster.focus .ring { animation: none } }
+@media (prefers-reduced-motion: reduce) { .poster.has-pic { height: 440px; padding: 12px 12px 20px }
+.poster .pic { position: absolute; top: 12px; left: 12px; right: 12px; height: 310px; border-radius: 18px; background: var(--t) center / cover no-repeat; transition: transform .4s ease-out }
+.poster.has-pic b, .poster.has-pic small, .poster.has-pic .bar { margin-left: 8px; margin-right: 8px }
+.poster.focus .pic { transform: scale(1.02) }
+.poster.focus .ring { animation: none } }
 .poster b { font-size: 24px; line-height: 1.15 }
 .poster small { font-size: 16px; color: var(--soft) }
 .poster .bar { margin-top: 8px }
