@@ -3,13 +3,16 @@ package casa.cassidy.boldly.capabilities;
 import android.app.Service;
 import android.content.Intent;
 import android.content.pm.PackageManager;
+import android.os.Binder;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.IBinder;
 import android.os.Looper;
 import android.os.Message;
 import android.os.Messenger;
+import android.os.Parcel;
 import android.os.RemoteException;
+import android.util.Log;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
@@ -77,21 +80,40 @@ public abstract class Capabilities extends Service {
   private final Messenger messenger = new Messenger(main);
   private final Map<String, Set<Messenger>> watchers = new HashMap<>();
 
+  // Any app can bind, so who's calling is checked here, on the binder's own thread,
+  // before anything of theirs is read or waits on the main one: a stranger's message
+  // is dropped, however many or broken they are.
+  private final Binder gate =
+      new Binder() {
+        @Override
+        protected boolean onTransact(int code, Parcel data, Parcel reply, int flags)
+            throws RemoteException {
+          if (allowed(Binder.getCallingUid()) == null) return false;
+          return messenger.getBinder().transact(code, data, reply, flags);
+        }
+      };
+
   @Override
   public IBinder onBind(Intent intent) {
-    return messenger.getBinder();
+    return gate;
   }
 
+  // Nothing a caller sends may end the app.
   private boolean handle(Message msg) {
-    Messenger to = msg.replyTo;
-    Bundle in = msg.getData();
-    int id = in.getInt("id");
-    String caller = allowed(msg.sendingUid);
-    if (to == null) return true;
-    if (caller == null) {
-      send(to, ERROR, id, "code", "denied", "text", "this app may not call " + getPackageName());
+    try {
+      return answer(msg);
+    } catch (Throwable e) {
+      Log.w("Capabilities", "a call that can't be read", e);
       return true;
     }
+  }
+
+  private boolean answer(Message msg) {
+    Messenger to = msg.replyTo;
+    String caller = allowed(msg.sendingUid);
+    if (to == null || caller == null) return true;
+    Bundle in = msg.getData();
+    int id = in.getInt("id");
     switch (msg.what) {
       case CALL:
         String verb = in.getString("verb", "");
@@ -106,7 +128,10 @@ public abstract class Capabilities extends Service {
               public synchronized void result(String json) {
                 if (done) return;
                 done = true;
-                send(to, RESULT, id, "result", json, null, null);
+                if (!send(to, RESULT, id, "result", json, null, null)) {
+                  // Too big to carry, unless the caller went away.
+                  send(to, ERROR, id, "code", "failed", "text", "the answer is too long");
+                }
               }
 
               public synchronized void error(String code, String text) {
@@ -151,7 +176,8 @@ public abstract class Capabilities extends Service {
     return b;
   }
 
-  private static void send(Messenger to, int what, int id, String k1, String v1, String k2, String v2) {
+  // False when it couldn't be: the caller went away, or it's too big for Android to carry.
+  private static boolean send(Messenger to, int what, int id, String k1, String v1, String k2, String v2) {
     Message msg = Message.obtain(null, what);
     Bundle b = new Bundle();
     b.putInt("id", id);
@@ -160,8 +186,9 @@ public abstract class Capabilities extends Service {
     msg.setData(b);
     try {
       to.send(msg);
+      return true;
     } catch (RemoteException e) {
-      // The caller went away; nobody is waiting for this answer.
+      return false;
     }
   }
 }

@@ -5,13 +5,16 @@ import android.content.Context
 import android.content.Intent
 import android.content.ServiceConnection
 import android.content.pm.PackageManager
+import android.os.Binder
 import android.os.Bundle
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
 import android.os.Message
 import android.os.Messenger
+import android.os.Parcel
 import android.os.RemoteException
+import android.util.Log
 import java.security.MessageDigest
 
 // Apps is Boldly's side of docs/android.md, with Android's framework only: it finds the
@@ -89,6 +92,7 @@ class Apps(private val context: Context) {
   fun close() {
     for (l in links.values) runCatching { context.unbindService(l.connection) }
     links.clear()
+    uids.clear()
     for (id in calls.keys.toList()) finish(id, Answer.Error("away", "closed"))
   }
 
@@ -105,24 +109,54 @@ class Apps(private val context: Context) {
   private val watching = mutableMapOf<String, MutableMap<String, (String) -> Unit>>()
   private var next = 1
 
-  private val replies =
-    Messenger(
-      Handler(Looper.getMainLooper()) { msg ->
-        val b = msg.data
-        when (msg.what) {
-          RESULT -> finish(b.getInt("id"), Answer.Result(b.getString("result") ?: "null"))
-          ERROR ->
-            finish(b.getInt("id"), Answer.Error(b.getString("code") ?: "failed", b.getString("text") ?: ""))
-          NEWS -> {
-            val event = b.getString("event") ?: ""
-            // Only from an app we watch that event in: the uid is Android's word.
-            val from = context.packageManager.getPackagesForUid(msg.sendingUid)?.toSet() ?: emptySet()
-            for ((pkg, events) in watching) if (pkg in from) events[event]?.invoke(event)
-          }
-        }
-        true
+  // Only the apps we bound may answer, checked on the binder's own thread before
+  // anything of theirs is read: an app's file is only its claim, and nothing an app
+  // sends may end Boldly.
+  private val handler =
+    Handler(Looper.getMainLooper()) { msg ->
+      try {
+        heard(msg)
+      } catch (e: Throwable) {
+        Log.w("Apps", "an answer that can't be read", e)
       }
-    )
+      true
+    }
+
+  private val inbox = Messenger(handler)
+
+  private val gate =
+    object : Binder() {
+      override fun onTransact(code: Int, data: Parcel, reply: Parcel?, flags: Int): Boolean {
+        if (from(Binder.getCallingUid()) == null) return false
+        return inbox.binder.transact(code, data, reply, flags)
+      }
+    }
+
+  private val replies = Messenger(gate)
+
+  // Uids of the apps bound now, by package, kept as each binds: read on binder threads.
+  private val uids = java.util.concurrent.ConcurrentHashMap<Int, String>()
+
+  private fun from(uid: Int): String? = uids[uid]
+
+  private fun heard(msg: Message) {
+    val pkg = from(msg.sendingUid) ?: return
+    val b = msg.data
+    when (msg.what) {
+      RESULT -> answered(pkg, b.getInt("id"), Answer.Result(b.getString("result") ?: "null"))
+      ERROR ->
+        answered(pkg, b.getInt("id"), Answer.Error(b.getString("code") ?: "failed", b.getString("text") ?: ""))
+      NEWS -> {
+        val event = b.getString("event") ?: return
+        watching[pkg]?.get(event)?.invoke(event)
+      }
+    }
+  }
+
+  // An answer counts only from the app it was asked of.
+  private fun answered(pkg: String, id: Int, answer: Answer) {
+    if (calls[id]?.pkg == pkg) finish(id, answer)
+  }
 
   private fun finish(id: Int, answer: Answer) {
     val p = calls.remove(id) ?: return
@@ -157,11 +191,13 @@ class Apps(private val context: Context) {
         }
       }
     val intent = Intent(ACTION).setPackage(pkg)
+    runCatching { uids[context.packageManager.getPackageUid(pkg, 0)] = pkg }
     val made = Link(connection).also { it.waiting += send }
     links[pkg] = made
     val bound = runCatching { context.bindService(intent, connection, Context.BIND_AUTO_CREATE) }.getOrDefault(false)
     if (!bound) {
       links.remove(pkg)
+      uids.values.remove(pkg)
       runCatching { context.unbindService(connection) }
     }
     return bound
@@ -179,6 +215,7 @@ class Apps(private val context: Context) {
   // are kept and sent again then.
   private fun drop(pkg: String) {
     links.remove(pkg)?.let { runCatching { context.unbindService(it.connection) } }
+    uids.values.remove(pkg)
     for ((id, p) in calls.toList()) if (p.pkg == pkg) finish(id, Answer.Error("away", "$pkg stopped"))
     val events = watching[pkg] ?: return
     main.post { for ((event, what) in events.toList()) watch(pkg, event, what) }

@@ -42,12 +42,12 @@ Boldly binds the service (`bindService` with the action and the app's package) a
 | --: | :-- | :-- | :-- |
 | 1 `CALL` | Boldly | `id` int, `verb` string, `params` string (a JSON object) | Run one verb. |
 | 2 `RESULT` | app | `id`, `result` string (JSON) | The verb's answer. |
-| 3 `ERROR` | app | `id`, `code` string, `text` string | It failed. `code`: `away` (try later: the plugin is away, not gone), `denied`, `unknown` (no such verb), `failed`. |
+| 3 `ERROR` | app | `id`, `code` string, `text` string | It failed. `code`: `away` (try later: the plugin is away, not gone), `denied` (the app refuses this verb to this caller), `unknown` (no such verb), `failed` (including an answer too long to carry). |
 | 4 `WATCH` | Boldly | `event` string | Send `NEWS` when it happens, for as long as Boldly is bound. |
 | 5 `UNWATCH` | Boldly | `event` | Stop. |
 | 6 `NEWS` | app | `event` | It happened. Boldly calls the event's `read` verb. |
 
-`id` is Boldly's own, unique per bind, and it pairs each answer with its call. An answer that doesn't come within 30 seconds is `away`, like a plugin that ran out of time. Results are capped at 1 MB (the binder's own limit): a verb that returns more should take a `limit`.
+`id` is Boldly's own, unique per bind, and it pairs each answer with its call. An answer that doesn't come within 30 seconds is `away`, like a plugin that ran out of time. A caller the app doesn't trust gets no answer at all, not `denied`, so it too ends as `away` after 30 seconds: a Boldly signed with another key (a debug build) waits that long for every call. A message is one-way, and Android drops one past about 500 KB without a word, so answers are capped there: `Capabilities.java` turns one it can't send into `failed`, and a verb that could return more should take a `limit` and cut long fields.
 
 In the engine an app's verbs are an in-process plugin (`plugin.Runner.Funcs`): `away` wraps `plugin.ErrUnavailable` and the rest are plain errors. Where Boldly runs the engine apart from the launcher (Terminal, a computer), the launcher lends these plugins through `remote`, so `boldly run ekho lora.heard` works in Terminal without Terminal binding anything itself.
 
@@ -59,7 +59,7 @@ In the engine an app's verbs are an in-process plugin (`plugin.Runner.Funcs`): `
 
 **Boldly trusts no app's file.** A file is only a claim by that app: its titles and roles are what the app says. Each app's capabilities are off until the person turns them on in Boldly, which shows the app, its signing certificate and every verb with its tier and role. An update that adds verbs, or changes a verb's tier or role, or comes with another certificate, turns the new parts off again until the person sees them. Approvals then work as for any plugin: reads run on a tap, acts ask unless the person said "always", `private` is asked once per app, and `send` asks every time.
 
-**The app trusts no caller by its name.** A `Messenger` call carries the caller's uid (`Message.sendingUid`, set by Android and not by the caller). `Capabilities.java` takes the packages for that uid and accepts the call only if one is signed with a certificate the app trusts (`hasSigningCertificate`, SHA-256). Boldly and Boldly Terminal are signed with one key:
+**The app trusts no caller by its name.** Any app can bind the service, so `Capabilities.java` checks who is calling on the binder's own thread, before anything they sent is read or queued for the main thread: it takes the caller's uid as Android gives it (`Binder.getCallingUid`, never anything in the message), the packages for that uid, and lets the call through only if one is signed with a certificate the app trusts (`hasSigningCertificate`, SHA-256). Anyone else's call is dropped there, so a stranger's message, however broken or many, can't end the app or hold up its answers; and nothing read from a message that does get through may throw out of the handler. `Apps.kt` does the same the other way: only the apps Boldly bound may answer it, each only for its own calls, since an app's file is only its claim too. Boldly and Boldly Terminal are signed with one key:
 
 ```
 8D:D1:C4:93:7A:14:5C:10:27:07:EC:ED:36:A4:BA:9D:DB:44:1C:F8:22:F3:E3:A3:79:63:E8:71:C1:2C:AF:98
