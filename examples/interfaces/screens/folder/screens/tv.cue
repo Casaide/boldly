@@ -11,4 +11,6 @@ rows: [
 	{title: "Carry on watching", from: "resume"},
 	{title: "Before you start", routines: ["movie-time", "lights-low", "lights-off"]},
 	{title: "New", from: "latest"},
+	{title: "Films", from: "films"},
+	{title: "Shows", from: "shows"},
 ]

@@ -7,6 +7,7 @@ let real = false
 let sources = {} // name -> {read, with, every}
 const got = {} // name -> last answer, as data
 const held = {} // routine -> what it would do
+const asked = {} // name -> when it was last answered
 let routines = [] // routine names on the Pi
 
 async function call (method, path, body) {
@@ -103,10 +104,13 @@ export function remembered (screen) {
 }
 
 // refresh asks every source again (and what each named routine would do).
-export async function refresh (names, routineNames) {
+export async function refresh (names, routineNames, each) {
   if (!real) return
-  await Promise.all(names.filter(n => sources[n]).map(async n => {
-    try { got[n] = shape(await call('POST', '/actions/' + sources[n].read + '/try', sources[n].with || {}), sources[n].keep) } catch (e) { got[n] = null }
+  // Each source is asked again once its `every` has passed; one that fails keeps what it last said.
+  const now = Date.now()
+  await Promise.all(names.filter(n => sources[n] && !(got[n] && now - (asked[n] || 0) < (sources[n].every || 0))).map(async n => {
+    try { got[n] = shape(await call('POST', '/actions/' + sources[n].read + '/try', sources[n].with || {}), sources[n].keep); asked[n] = now } catch (e) { if (!asked[n]) got[n] = null }
+    if (each) each() // a quick source shows without waiting for a long one
   }))
   await Promise.all((routineNames || []).filter(n => routines.indexOf(n) >= 0).map(async n => {
     try { held[n] = ((await call('POST', '/actions/' + n + '/try', {})).held || []) } catch (e) { held[n] = [] }
