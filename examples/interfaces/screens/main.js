@@ -28,6 +28,7 @@ let screen, theme, widgets, kind, sheet, sources
 
 async function start () {
   kind = KINDS.indexOf(location.hash.slice(1)) >= 0 ? location.hash.slice(1) : 'tablet'
+  drawn = ''
   // Everything at once: the files, and whether an engine answers.
   const got = await Promise.all([file('theme.cue'), file('screens/' + kind + '.cue'), file('live.cue')])
   theme = got[0] || {}
@@ -62,26 +63,36 @@ function wanted () {
 }
 const routineNames = () => [].concat.apply([], (screen.rows || []).map(r => r.routines || []))
 
+let soon = null
+const paintSoon = () => { clearTimeout(soon); soon = setTimeout(paint, 30) }
+
 async function update () {
-  await live.refresh(wanted(), routineNames())
+  await live.refresh(wanted(), routineNames(), paintSoon)
+  clearTimeout(soon)
   live.remember(kind)
   paint()
   tick()
 }
 
 // paint draws the whole screen again from the files and the live values.
+let drawn = ''
 function paint () {
+  reset()
+  const d = live.data()
+  night()
+  const html = kind === 'tv' ? tv(d) : kind === 'wall' ? wall(d) : tablet(d)
+  if (html === drawn && !sheet) return // nothing new: leave the screen (and its pictures) as they are
+  drawn = html
   const keep = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.key : null
   // and where each row was scrolled to, so a refresh never moves what's under the cursor.
   const along = [].map.call(document.querySelectorAll('#screen .cards'), r => r.scrollLeft)
   const down = $('#screen').scrollTop
-  reset()
-  const d = live.data()
-  night()
-  $('#screen').innerHTML = kind === 'tv' ? tv(d) : kind === 'wall' ? wall(d) : tablet(d)
+  $('#screen').innerHTML = html
   ;[].forEach.call(document.querySelectorAll('#screen .cards'), (r, i) => { r.scrollLeft = along[i] || 0 })
   $('#screen').scrollTop = down
   if (typeof ends === 'function') ends()
+  pics()
+  tick()
   if (sheet) openSheet(sheet, true)
   // Redrawing must never lose the remote's place,
   if (keep) { const el = document.querySelector('[data-key="' + keep + '"]'); if (el) focus(el, true) }
@@ -128,12 +139,26 @@ function poster (f) {
   const h = HUES[[].reduce.call(t, (a, ch) => a + ch.charCodeAt(0), 0) % HUES.length]
   // The plugin's own picture when it has one (passed through the engine, so the TV never sees
   // the key), fetched once it's near the screen; the film's letter stands in otherwise.
-  const pic = f.image ? `<img src="${esc(f.image)}" alt="" loading="lazy" decoding="async">` : `<span class="letter">${esc((f.series || f.title || '?').replace(/^(The|A) /, '')[0])}</span>`
+  const pic = f.image ? `<img data-src="${esc(f.image)}" alt="">` : `<span class="letter">${esc((f.series || f.title || '?').replace(/^(The|A) /, '')[0])}</span>`
   const what = f.sub || (f.year ? String(f.year) : '')
   return `<button class="card poster" style="--c:${h[0]};--t:${h[1]};--g:${h[2]}" data-f data-play="${esc(f.id)}" data-title="${esc(t)}" data-key="m-${esc(f.id)}">
     <span class="pic">${pic}</span><span class="meta"><b>${esc(t)}</b>${what ? `<small>${esc(what)}</small>` : ''}
     ${f.done ? `<span class="left"><span class="bar"><i style="width:${Math.max(4, Math.round(f.done * 100))}%"></i></span><small>${esc(f.left)} left</small></span>` : ''}</span></button>`
 }
+
+// pics fetches the posters on or near the screen, and the rest as they come near: a
+// library row can hold hundreds, and an old TV browser would fetch them all at once.
+function pics () {
+  const W = window.innerWidth
+  const H = window.innerHeight
+  for (const img of document.querySelectorAll('img[data-src]')) {
+    const r = img.getBoundingClientRect()
+    if (r.right > -W && r.left < 2 * W && r.bottom > -H && r.top < 2 * H) { img.src = img.getAttribute('data-src'); img.removeAttribute('data-src') }
+  }
+}
+let picsLater = null
+document.addEventListener('scroll', () => { clearTimeout(picsLater); picsLater = setTimeout(pics, 80) }, true)
+window.addEventListener('resize', pics)
 
 function rows (list, d) {
   return list.map(row => {
